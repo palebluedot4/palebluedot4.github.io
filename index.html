@@ -136,17 +136,17 @@
               Independently drove a complete overhaul of the company's backend
               infrastructure, transforming nearly a decade of legacy,
               manually-managed servers into a modern AWS ECS platform, fully
-              defined as code with Terraform. Architected an auto-scaling
-              cluster on cost-optimized ARM-based compute — reducing monthly
-              cloud spend by over 75% (~$23K/yr), cutting response latency ~16%
-              on average and ~18% at the p99 tail, and more than halving
-              production deploy time (30+ min → ~13.5 min). Replaced an
-              error-prone, hand-operated deploy process — no rollback path, no
-              way to confirm which version was actually live — with a fully
-              automated pipeline that auto-rolls back failed deploys within
-              minutes and, via SIGTERM-based graceful shutdown across every
-              service, ships zero-downtime rollouts that drop no in-flight
-              requests — freeing engineers from constant manual oversight.
+              defined as code with Terraform, on cost-optimized auto-scaling ARM
+              compute. The rebuild cut in-scope infrastructure cloud costs by
+              over 75% (~$23K/yr in savings), reduced response latency ~16% on
+              average and ~18% at the p99 tail, and more than halved production
+              deploy time (30+ min → ~13.5 min). Replaced an error-prone,
+              hand-operated deploy process — no rollback path, no way to confirm
+              which version was actually live — with a fully automated pipeline
+              that auto-rolls back failed deploys within minutes and, via
+              SIGTERM-based graceful shutdown across every service, ships
+              zero-downtime rollouts that drop no in-flight requests — freeing
+              engineers from constant manual oversight.
             </li>
             <li>
               Re-engineered the container build-and-delivery pipeline from the
