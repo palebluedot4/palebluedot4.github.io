@@ -97,20 +97,22 @@
         <h2 id="about-heading">About Me</h2>
         <div class="about-card">
           <p>
-            A Backend Engineer dedicated to building high-performance,
-            cloud-native systems and automating infrastructure.
+            A backend engineer who works across every layer a service runs on —
+            the application, the data beneath it, and the infrastructure beneath
+            that.
           </p>
           <p>
-            Specializing in the Go ecosystem, I architect scalable backend
-            services grounded in robust database design and caching strategies.
-            I bridge the gap between development and operations by managing
-            cloud infrastructure and streamlining deployments through
-            containerization and DevOps best practices.
+            I work primarily in the Go ecosystem, drawn to high-concurrency
+            services and the database design that keeps them fast and correct. I
+            don't stop at the code — I like owning what runs it too: the
+            infrastructure, the deployment pipeline, and the reliability of what
+            ships.
           </p>
           <p>
-            I am defined by my rapid learning capabilities and a mindset
-            grounded in first principles, always iterating to find the most
-            efficient and elegant solutions to complex engineering problems.
+            I work from first principles, learn fast and deep, and hold my work
+            to a high standard — reflecting constantly on how to do better. I'm
+            meticulous and deliberate by nature, and I'm at my best turning
+            messy, ambiguous problems into simple, reliable solutions.
           </p>
           <ul class="about-values">
             <li>🚀 Rapid Growth</li>
@@ -133,68 +135,78 @@
           </header>
           <ul class="achievements">
             <li>
-              Independently drove a complete overhaul of the company's backend
-              infrastructure, transforming nearly a decade of legacy,
-              manually-managed servers into a modern AWS ECS platform, fully
-              defined as code with Terraform, on cost-optimized auto-scaling ARM
-              compute. The rebuild cut in-scope infrastructure cloud costs by
-              over 75% (~$23K/yr in savings), reduced response latency ~16% on
-              average and ~18% at the p99 tail, and more than halved production
-              deploy time (30+ min → ~13.5 min). Replaced an error-prone,
-              hand-operated deploy process — no rollback path, no way to confirm
-              which version was actually live — with a fully automated pipeline
-              that auto-rolls back failed deploys within minutes and, via
-              SIGTERM-based graceful shutdown across every service, ships
-              zero-downtime rollouts that drop no in-flight requests — freeing
-              engineers from constant manual oversight.
+              Independently designed and built a new AWS ECS platform — modular,
+              multi-environment, and fully defined in Terraform on
+              cost-optimized auto-scaling ARM compute — and migrated the
+              company's decade-old, manually-managed services onto it, cutting
+              in-scope infrastructure cloud costs by over 75% (~$23K/yr),
+              trimming response latency ~16% on average and ~18% at the p99
+              tail, and more than halving deploy time (30+ min → ~13.5 min) with
+              automatic rollback and SIGTERM graceful shutdown for zero-downtime
+              releases that drop no in-flight requests.
             </li>
             <li>
-              Re-engineered the container build-and-delivery pipeline from the
-              ground up with advanced BuildKit capabilities — cross-compilation,
-              registry-backed layer caching, and multi-architecture (x86/ARM)
-              builds — shrinking images by ~45% and cutting build time by ~36%.
-              Paired this with a fully automated CI/CD pipeline backed by drift
-              detection, catching infrastructure drift before it reached
-              production.
+              As part of the backend team, helped develop and scale a
+              high-traffic product serving over 3.75 million users (~1.3M MAU,
+              ~450k DAU) — sustaining 5,000 RPS peaks at &lt;50ms through
+              high-traffic campaign spikes.
             </li>
             <li>
-              Hardened a production fleet that had silently drifted for years —
-              replacing an 8-year-old, end-of-life base image with
-              auto-rotating, always-latest AWS ECS-optimized AMIs, remediating
-              1,052 unpatched CVEs (413 Critical/High) in a single pass.
-              Eliminated all long-lived AWS access keys in favor of short-lived
-              OIDC and auto-rotating task-role credentials, purged PII (auth
-              keys, device tokens) that was being written to logs on every
-              request, and layered in secret-scanning, IaC vulnerability
-              scanning, and image scan-on-push across the pipeline.
+              Cut a critical daily report from over 11 hours to ~14 minutes
+              (~98%) by offloading heavy reporting workloads from the OLTP
+              database (PostgreSQL) to an OLAP data warehouse (Amazon Redshift);
+              and tuned day-to-day OLTP performance through execution-plan
+              analysis, single- and composite-index design, and table
+              partitioning, with transactional integrity (ACID, row-level
+              locking) keeping critical business data consistent under
+              concurrency.
             </li>
             <li>
-              Built and scaled a high-concurrency backend serving over 3.75
-              million users (~1.3M MAU, ~450k DAU), handling traffic peaks of
-              5,000 RPS at &lt;50ms during high-traffic campaigns.
+              Eliminated a decade of accumulated vulnerability debt no one had
+              owned — moving off a 10-year-old, untouched base image onto an
+              always-latest ECS-optimized image pipeline that cleared 1,052 CVEs
+              (413 Critical/High) — and hardened access by replacing static AWS
+              user keys (previously written into app config, hard to rotate or
+              trace) with short-lived, role-based credentials (OIDC for CI, ECS
+              task roles for workloads), purging PII from request logs, and
+              gating merges on static security analysis and image scan-on-push.
             </li>
             <li>
-              Optimized PostgreSQL performance through execution-plan analysis,
-              strategic indexing, and projected-volume partitioning. Architected
-              the offloading of heavy reporting workloads from PostgreSQL (OLTP)
-              to Amazon Redshift (OLAP), eliminating a critical bottleneck and
-              cutting report generation time by ~98% — from 11h 24m down to ~14
-              min.
+              Built the platform's build-and-delivery pipeline end-to-end — a
+              PR-gated GitOps workflow (path-filtered plans on only the changed
+              stacks, manual plan-reviewed applies, scheduled drift detection
+              keeping code the source of truth), validated by real-resource
+              tests at two levels (Terratest for individual modules, a
+              production-mirroring sandbox for full-stack load/stress testing),
+              plus an advanced BuildKit image build (cross-compilation,
+              registry-backed layer caching, multi-architecture x86/ARM) that
+              shrank images ~45% and build time ~36%.
             </li>
             <li>
-              Built two concurrency-safe, self-healing Redis cache client
-              libraries — a lock-free <code>atomic.Pointer</code> implementation
-              for zero-contention reads on the high-concurrency proxy hot path,
-              and a <code>sync.RWMutex</code>-based implementation — and
-              integrated custom circuit breakers with exponential backoff and
-              jitter to prevent thundering-herd effects.
+              Instrumented the platform with proactive CloudWatch/EventBridge
+              alerting on capacity and launch failures (e.g. Spot-pool
+              exhaustion) routed to on-call, and authored reusable Terraform
+              modules that document why each compute and networking trade-off
+              was made — so the whole team can operate and extend it, not just
+              its author.
             </li>
             <li>
-              Championed the adoption of modern Go idioms and SOLID design
-              principles to evolve legacy architectures, refactoring tightly
-              coupled logic into modular, interface-driven components using
-              Generics and Dependency Inversion — improving testability,
-              readability, and the team's velocity on new features.
+              As part of the backend team, helped develop and maintain the
+              flagship product's Go backend — its main API service, back-office
+              (CMS), and supporting microservices — and re-architected a
+              business-critical, time-sensitive campaign data import into a
+              streaming, progress-tracked pipeline that cut runtime ~55%
+              (~14m40s → ~6m34s), kept memory bounded regardless of file size,
+              and eliminated a race condition that could corrupt data under
+              concurrent uploads.
+            </li>
+            <li>
+              Designed resilient, concurrency-safe Redis client libraries with
+              lock strategies matched to the workload — a lock-free
+              <code>atomic.Pointer</code> version for zero-contention hot-path
+              reads and a <code>sync.RWMutex</code> version — each with circuit
+              breaking and self-healing reconnection to stay responsive during
+              cache outages.
             </li>
           </ul>
         </article>
