@@ -23,9 +23,21 @@ LYCHEE_SHA256_aarch64-apple-darwin := c9d3740ea2d891854d37116c9fba840f37b6e7c89d
 LYCHEE_SHA256_x86_64-unknown-linux-gnu := 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
 LYCHEE := bin/lychee-$(LYCHEE_VERSION)
 
+SHELLCHECK_VERSION ?= v0.11.0
+SHELLCHECK_SHA256_darwin_aarch64 := 56affdd8de5527894dca6dc3d7e0a99a873b0f004d7aabc30ae407d3f48b0a79
+SHELLCHECK_SHA256_linux_x86_64 := 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+SHELLCHECK := bin/shellcheck-$(SHELLCHECK_VERSION)
+
+SHFMT_VERSION ?= v3.14.1
+SHFMT_SHA256_darwin_arm64 := b7c872db63553ccffc7253aba3ed7d4885a27d83f1ba567b1138c6315a5847e5
+SHFMT_SHA256_linux_amd64 := 76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
+SHFMT := bin/shfmt-$(SHFMT_VERSION)
+
 OS := $(shell uname -s | tr '[:upper:]' '[:lower:]')
 ARCH := $(shell uname -m)
 RUST_TARGET := $(patsubst arm64,aarch64,$(ARCH))-$(patsubst darwin,apple-darwin,$(patsubst linux,unknown-linux-gnu,$(OS)))
+SHELLCHECK_ARCH := $(patsubst arm64,aarch64,$(ARCH))
+GO_ARCH := $(patsubst x86_64,amd64,$(patsubst aarch64,arm64,$(ARCH)))
 
 # Node tools are pinned, with their whole dependency tree, by pnpm-lock.yaml;
 # package.json pins pnpm and Node.js, and pnpm-workspace.yaml holds overrides.
@@ -43,29 +55,35 @@ tracked = $(wildcard $(shell $(FILES) -- $(1)))
 PRETTIER_FILES = $(call tracked,'*.html' '*.css' '*.js' '*.md' '*.yml' '*.yaml' '*.json' '*.jsonc')
 HTML_FILES = $(call tracked,'*.html')
 LINK_FILES = $(call tracked,'*.html' '*.md')
+# shfmt takes its indentation from .editorconfig: tabs.
+SHELL_SCRIPTS = $(call tracked,'*.sh' '.githooks/*')
 
 # lychee skips mailto: links unless told otherwise. LinkedIn answers automated
 # requests with its own status 999, so that code counts as reachable.
 LYCHEE_FLAGS := --no-progress --include-fragments
 
 .DEFAULT_GOAL := help
-.PHONY: help setup tools node-tools installed check verify fmt format-check \
-	markdown-lint html-lint link-check link-check-online
+.PHONY: help setup tools hooks node-tools installed check verify fmt \
+	format-check markdown-lint html-lint link-check link-check-online shell-lint
 
 help: ## Show the available targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z%-]+:.*## / { printf "  %-18s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
-setup: tools ## Once per clone: pinned tools
+setup: tools hooks ## Once per clone: pinned tools and git hooks
 
-tools: $(LYCHEE) node-tools ## Install every pinned tool
+tools: $(LYCHEE) $(SHELLCHECK) $(SHFMT) node-tools ## Install every pinned tool
 
-check: format-check markdown-lint html-lint link-check ## Fast, offline gate; the definition of done
+hooks: ## Use the repository's git hooks
+	git config core.hooksPath .githooks
+
+check: format-check markdown-lint html-lint link-check shell-lint ## Fast, offline gate; the definition of done
 
 verify: check link-check-online ## Full gate: check, plus external links (needs the network)
 
 fmt: installed ## Format everything in place
 	$(PRETTIER) --write --log-level warn $(PRETTIER_FILES)
 	$(MARKDOWNLINT) --fix
+	$(SHFMT) -w $(SHELL_SCRIPTS)
 
 format-check: installed ## Check formatting
 	$(PRETTIER) --check --log-level warn $(PRETTIER_FILES)
@@ -82,10 +100,14 @@ link-check: installed ## Check local links and anchors, offline
 link-check-online: installed ## Check every link, external ones included
 	$(LYCHEE) $(LYCHEE_FLAGS) --accept '200..=299,999' $(LINK_FILES)
 
+shell-lint: installed ## Lint shell scripts and check their formatting
+	$(SHELLCHECK) $(SHELL_SCRIPTS)
+	$(SHFMT) -d $(SHELL_SCRIPTS)
+
 # Fails, rather than installing, when a tool is missing or stale: the gate
 # may run inside the sandbox, and tools are installed only by `make tools`.
 installed:
-	@set -euo pipefail; for t in $(LYCHEE) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE); do \
+	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE); do \
 		[[ -x $$t ]] || { echo "$$t is not installed; run \`make tools\`." >&2; exit 1; }; \
 	done
 	@[[ $$(cat node_modules/.lock-sum 2>/dev/null) == "$(NODE_LOCK_SUM)" ]] \
@@ -101,6 +123,32 @@ $(LYCHEE):
 	echo "$$sum  $$archive" | (cd "$$tmp" && shasum -a 256 -c - >/dev/null); \
 	tar -xzf "$$tmp/$$archive" -C "$$tmp"; \
 	mv "$$(find "$$tmp" -type f -name lychee | head -n 1)" $@
+	@echo "installed $@"
+
+$(SHELLCHECK):
+	@mkdir -p bin
+	@set -euo pipefail; name=shellcheck-$(SHELLCHECK_VERSION); \
+	archive=$$name.$(OS).$(SHELLCHECK_ARCH).tar.xz; \
+	sum=$(SHELLCHECK_SHA256_$(OS)_$(SHELLCHECK_ARCH)); \
+	if [[ -z $$sum ]]; then echo "no pinned checksum for $$archive" >&2; exit 1; fi; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	curl -fsSL -o "$$tmp/$$archive" "https://github.com/koalaman/shellcheck/releases/download/$(SHELLCHECK_VERSION)/$$archive"; \
+	echo "$$sum  $$archive" | (cd "$$tmp" && shasum -a 256 -c - >/dev/null); \
+	tar -xJf "$$tmp/$$archive" -C "$$tmp"; \
+	mv "$$tmp/$$name/shellcheck" $@
+	@echo "installed $@"
+
+# shfmt ships a bare binary, not an archive.
+$(SHFMT):
+	@mkdir -p bin
+	@set -euo pipefail; name=shfmt_$(SHFMT_VERSION)_$(OS)_$(GO_ARCH); \
+	sum=$(SHFMT_SHA256_$(OS)_$(GO_ARCH)); \
+	if [[ -z $$sum ]]; then echo "no pinned checksum for $$name" >&2; exit 1; fi; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	curl -fsSL -o "$$tmp/$$name" "https://github.com/mvdan/sh/releases/download/$(SHFMT_VERSION)/$$name"; \
+	echo "$$sum  $$name" | (cd "$$tmp" && shasum -a 256 -c - >/dev/null); \
+	chmod +x "$$tmp/$$name"; \
+	mv "$$tmp/$$name" $@
 	@echo "installed $@"
 
 node-tools:
