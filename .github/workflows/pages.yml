@@ -1,0 +1,111 @@
+name: Pages
+
+# Every push to main is checked, then deployed. Only the files the deploy job
+# copies into the artifact reach the site; nothing else in the repository is
+# served, so tooling and agent files stay off it. Pull requests, Dependabot's
+# included, get the checks without the deploy.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request supersedes its older run. On main a run is
+# never cancelled, so a deploy is not cut off halfway.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: make check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The whole history, so the commit check can list what a push brings.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Every commit a pull request brings, or the commits a push adds; a
+      # manual run, a new branch or a force push checks the tip alone. Merges
+      # are skipped. Each is checked as already shared (--pushed); one
+      # Dependabot authored also with --dependabot, which allows its own
+      # headers. Untrusted text reaches the script through the environment,
+      # never by expression interpolation into the shell.
+      - name: Check commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            range=("$BASE_SHA..$HEAD_SHA")
+          elif [ -n "$BEFORE_SHA" ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
+            range=("$BEFORE_SHA..$HEAD_SHA")
+          else
+            range=(-1 "$HEAD_SHA")
+          fi
+          # Listed first, so a failure stops the step; in a for loop's word
+          # list it would not.
+          shas=$(git rev-list --no-merges "${range[@]}")
+          msg=$(mktemp)
+          for sha in $shas; do
+            mode=(--pushed)
+            if [ "$(git log -1 --format=%ae "$sha")" = "49699333+dependabot[bot]@users.noreply.github.com" ]; then
+              mode+=(--dependabot)
+            fi
+            git log -1 --format=%B "$sha" > "$msg"
+            scripts/check-commit-msg.sh "${mode[@]}" "$msg"
+          done
+
+      # Reads the pnpm version from package.json's packageManager field.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # Reads the Node.js version from package.json's devEngines.runtime, the
+      # one pnpm runs the tools with locally.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+
+      # The same command a developer runs; the Makefile installs every pinned
+      # tool, so there is one definition of the toolchain.
+      - run: make tools check
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      # The allowlist: a file the site needs is deployed only once it is
+      # named here.
+      - name: Collect the site
+        run: |
+          mkdir _site
+          cp index.html main.js style.css _site/
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

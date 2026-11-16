@@ -33,6 +33,11 @@ SHFMT_SHA256_darwin_arm64 := b7c872db63553ccffc7253aba3ed7d4885a27d83f1ba567b113
 SHFMT_SHA256_linux_amd64 := 76e77641faa025814b77f153b29796b8e6fa2fca03e0c76a691608b86c7ea7bf
 SHFMT := bin/shfmt-$(SHFMT_VERSION)
 
+ZIZMOR_VERSION ?= v1.32.0
+ZIZMOR_SHA256_aarch64-apple-darwin := 6efed18c4539a663fd3c851a2be9533fd8456c4e646d9416206da059154a0d3c
+ZIZMOR_SHA256_x86_64-unknown-linux-gnu := bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
+ZIZMOR := bin/zizmor-$(ZIZMOR_VERSION)
+
 OS := $(shell uname -s | tr '[:upper:]' '[:lower:]')
 ARCH := $(shell uname -m)
 RUST_TARGET := $(patsubst arm64,aarch64,$(ARCH))-$(patsubst darwin,apple-darwin,$(patsubst linux,unknown-linux-gnu,$(OS)))
@@ -64,19 +69,20 @@ LYCHEE_FLAGS := --no-progress --include-fragments
 
 .DEFAULT_GOAL := help
 .PHONY: help setup tools hooks node-tools installed check verify fmt \
-	format-check markdown-lint html-lint link-check link-check-online shell-lint
+	format-check markdown-lint html-lint link-check link-check-online shell-lint \
+	workflow-lint
 
 help: ## Show the available targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z%-]+:.*## / { printf "  %-18s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 setup: tools hooks ## Once per clone: pinned tools and git hooks
 
-tools: $(LYCHEE) $(SHELLCHECK) $(SHFMT) node-tools ## Install every pinned tool
+tools: $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) node-tools ## Install every pinned tool
 
 hooks: ## Use the repository's git hooks
 	git config core.hooksPath .githooks
 
-check: format-check markdown-lint html-lint link-check shell-lint ## Fast, offline gate; the definition of done
+check: format-check markdown-lint html-lint link-check shell-lint workflow-lint ## Fast, offline gate; the definition of done
 
 verify: check link-check-online ## Full gate: check, plus external links (needs the network)
 
@@ -104,10 +110,15 @@ shell-lint: installed ## Lint shell scripts and check their formatting
 	$(SHELLCHECK) $(SHELL_SCRIPTS)
 	$(SHFMT) -d $(SHELL_SCRIPTS)
 
+# Offline: the workflows and dependabot.yml as written, with no token. Whether
+# a pinned action has a known advisory is left to Dependabot.
+workflow-lint: installed ## Lint GitHub Actions workflows for security problems
+	$(ZIZMOR) --offline --strict-collection --no-progress .
+
 # Fails, rather than installing, when a tool is missing or stale: the gate
 # may run inside the sandbox, and tools are installed only by `make tools`.
 installed:
-	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE); do \
+	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE); do \
 		[[ -x $$t ]] || { echo "$$t is not installed; run \`make tools\`." >&2; exit 1; }; \
 	done
 	@[[ $$(cat node_modules/.lock-sum 2>/dev/null) == "$(NODE_LOCK_SUM)" ]] \
@@ -149,6 +160,18 @@ $(SHFMT):
 	echo "$$sum  $$name" | (cd "$$tmp" && shasum -a 256 -c - >/dev/null); \
 	chmod +x "$$tmp/$$name"; \
 	mv "$$tmp/$$name" $@
+	@echo "installed $@"
+
+$(ZIZMOR):
+	@mkdir -p bin
+	@set -euo pipefail; archive=zizmor-$(RUST_TARGET).tar.gz; \
+	sum=$(ZIZMOR_SHA256_$(RUST_TARGET)); \
+	if [[ -z $$sum ]]; then echo "no pinned checksum for $$archive" >&2; exit 1; fi; \
+	tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	curl -fsSL -o "$$tmp/$$archive" "https://github.com/zizmorcore/zizmor/releases/download/$(ZIZMOR_VERSION)/$$archive"; \
+	echo "$$sum  $$archive" | (cd "$$tmp" && shasum -a 256 -c - >/dev/null); \
+	tar -xzf "$$tmp/$$archive" -C "$$tmp"; \
+	mv "$$(find "$$tmp" -type f -name zizmor | head -n 1)" $@
 	@echo "installed $@"
 
 node-tools:

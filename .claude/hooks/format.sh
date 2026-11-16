@@ -3,7 +3,8 @@
 # PostToolUse: formats or checks the file Claude just wrote, and only that
 # file, so its problems surface now rather than at the gate. Everything
 # Prettier knows goes through it; then Markdown through markdownlint's fixes,
-# HTML through html-validate, and shell scripts through shfmt and ShellCheck.
+# HTML through html-validate, GitHub workflows and dependabot.yml through
+# zizmor, and shell scripts through shfmt and ShellCheck.
 # Anything that cannot be fixed automatically is reported back to Claude. A
 # file type gets a line here when the gate first checks it, and a file the
 # gate skips because git ignores it is left alone here too.
@@ -56,6 +57,10 @@ case "${file}" in
 *.html)
 	run node_modules/.bin/prettier --write --log-level warn "${file}"
 	run node_modules/.bin/html-validate "${file}"
+	;;
+*/.github/workflows/*.yml | */.github/dependabot.yml)
+	run node_modules/.bin/prettier --write --log-level warn "${file}"
+	run "$(bin ZIZMOR)" --offline --no-progress "${file}"
 	;;
 *.css | *.js | *.yml | *.yaml | *.json | *.jsonc)
 	run node_modules/.bin/prettier --write --log-level warn "${file}"
