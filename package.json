@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "description": "Pinned Node tools for the repository's gate; the site itself has no build yet.",
+  "packageManager": "pnpm@12.14.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.13.1",
+      "onFail": "download"
+    }
+  },
+  "devDependencies": {
+    "html-validate": "11.21.1",
+    "markdownlint-cli2": "0.24.0",
+    "prettier": "3.9.10"
+  }
+}

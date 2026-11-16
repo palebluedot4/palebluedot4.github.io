@@ -1,0 +1,14 @@
+# Pinned tools: release binaries from `make tools`, Node tools from pnpm
+/bin/
+/node_modules/
+
+# macOS
+.DS_Store
+
+# Secrets
+.env
+.env.*
+
+# Per-user Claude Code state; the shared settings are .claude/settings.json
+.claude/settings.local.json
+.claude/worktrees/
