@@ -61,7 +61,7 @@
       draw() {
         ctx.fillStyle = `rgba(${this.color}, ${Math.max(
           0,
-          Math.min(1, this.alpha)
+          Math.min(1, this.alpha),
         )})`;
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -80,7 +80,7 @@
       const count = Math.floor((width * height) / 12000);
       particles = Array.from(
         { length: Math.min(count, 200) },
-        () => new Particle()
+        () => new Particle(),
       );
     };
 
@@ -91,7 +91,7 @@
         clearTimeout(resizeTimeout);
         resizeTimeout = setTimeout(resize, 150);
       },
-      { passive: true }
+      { passive: true },
     );
 
     resize();
@@ -110,7 +110,7 @@
 
   const initScrollReveal = () => {
     const elements = document.querySelectorAll(
-      "section, .experience-item, .degree"
+      "section, .experience-item, .degree",
     );
 
     elements.forEach((el) => {
@@ -126,7 +126,7 @@
           }
         });
       },
-      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" },
     );
 
     elements.forEach((el) => observer.observe(el));
