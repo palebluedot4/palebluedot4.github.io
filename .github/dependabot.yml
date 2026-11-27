@@ -1,10 +1,10 @@
 # Version updates wait out a cooldown, so a compromised release has time to be
 # caught and pulled before it is proposed here; security updates are exempt.
-# Once a month, all in one pull request, merged by hand: without required
-# checks on main, auto-merge would not wait for them. There is no npm entry:
-# the Node tools are dev-only and bumped by hand. Dependabot alerts cover
-# them, but its security updates have failed on a pnpm 12 lockfile, so a fix
-# goes in by hand as an override in pnpm-workspace.yaml.
+# Once a month per ecosystem, all in one pull request, merged by hand: without
+# required checks on main, auto-merge would not wait for them. npm covers
+# package.json and pnpm-lock.yaml: React at runtime, and the dev tools. Its
+# security updates have failed on a pnpm 12 lockfile before; if one fails
+# again, the fix goes in by hand as an override in pnpm-workspace.yaml.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -17,4 +17,16 @@ updates:
       prefix: ci
     groups:
       actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build
+    groups:
+      npm:
         patterns: ["*"]

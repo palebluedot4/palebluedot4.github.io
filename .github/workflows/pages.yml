@@ -1,9 +1,9 @@
 name: Pages
 
-# Every push to main is checked, then deployed. Only the files the deploy job
-# copies into the artifact reach the site; nothing else in the repository is
-# served, so tooling and agent files stay off it. Pull requests, Dependabot's
-# included, get the checks without the deploy.
+# Every push to main is checked, then deployed. Only dist/, the build the
+# check job tested, reaches the site; nothing else in the repository is
+# served, so the source, tooling and agent files stay off it. Pull requests,
+# Dependabot's included, get the checks without the deploy.
 on:
   push:
     branches: [main]
@@ -22,9 +22,9 @@ concurrency:
 
 jobs:
   check:
-    name: make check
+    name: make check e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       # The whole history, so the commit check can list what a push brings.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,9 +73,19 @@ jobs:
         with:
           node-version-file: package.json
 
-      # The same command a developer runs; the Makefile installs every pinned
-      # tool, so there is one definition of the toolchain.
-      - run: make tools check
+      # The same commands a developer runs; the Makefile installs every pinned
+      # tool, so there is one definition of the toolchain. On Linux the
+      # browser needs system libraries, which --with-deps installs.
+      - run: make tools check e2e
+        env:
+          PLAYWRIGHT_INSTALL_FLAGS: --with-deps
+
+      # The build that passed is the build deployed; only a push to main
+      # deploys, so only it uploads.
+      - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
 
   deploy:
     name: Deploy
@@ -84,29 +94,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-
-      # The allowlist: a file the site needs is deployed only once it is
-      # named here.
-      - name: Collect the site
-        run: |
-          mkdir _site
-          cp index.html main.js style.css _site/
-
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: _site
 
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
