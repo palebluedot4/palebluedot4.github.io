@@ -17,11 +17,11 @@ function withCode(text: string): ReactNode[] {
 }
 
 function PeriodText({ period }: { period: Period }) {
-  return period.map((part) =>
+  return period.map((part, i) =>
     typeof part === "string" ? (
       part
     ) : (
-      <time key={part.datetime} dateTime={part.datetime}>
+      <time key={i} dateTime={part.datetime}>
         {part.text}
       </time>
     ),
@@ -57,12 +57,12 @@ function App() {
         <section id="about" aria-labelledby="about-heading">
           <h2 id="about-heading">{about.heading}</h2>
           <div className="about-card">
-            {about.paragraphs.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+            {about.paragraphs.map((paragraph, i) => (
+              <p key={i}>{paragraph}</p>
             ))}
             <ul className="about-values">
-              {about.values.map((value) => (
-                <li key={value}>{value}</li>
+              {about.values.map((value, i) => (
+                <li key={i}>{value}</li>
               ))}
             </ul>
           </div>
@@ -70,11 +70,8 @@ function App() {
 
         <section id="experience" aria-labelledby="experience-heading">
           <h2 id="experience-heading">{experience.heading}</h2>
-          {experience.roles.map((role) => (
-            <article
-              key={`${role.title} ${role.company}`}
-              className="experience-item"
-            >
+          {experience.roles.map((role, i) => (
+            <article key={i} className="experience-item">
               <header className="experience-header">
                 <h3 className="job-title">{role.title}</h3>
                 <p className="company">{role.company}</p>
@@ -83,8 +80,8 @@ function App() {
                 </p>
               </header>
               <ul className="achievements">
-                {role.achievements.map((achievement) => (
-                  <li key={achievement}>{withCode(achievement)}</li>
+                {role.achievements.map((achievement, j) => (
+                  <li key={j}>{withCode(achievement)}</li>
                 ))}
               </ul>
             </article>
@@ -93,11 +90,8 @@ function App() {
 
         <section id="education" aria-labelledby="education-heading">
           <h2 id="education-heading">{education.heading}</h2>
-          {education.degrees.map((degree) => (
-            <article
-              key={`${degree.school} ${degree.department}`}
-              className="degree"
-            >
+          {education.degrees.map((degree, i) => (
+            <article key={i} className="degree">
               <h3 className="school">{degree.school}</h3>
               <p className="department">{degree.department}</p>
               {"program" in degree && (
