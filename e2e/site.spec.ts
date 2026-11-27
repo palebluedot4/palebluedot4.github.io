@@ -133,6 +133,13 @@ test("the page hydrates with no console error or uncaught exception", async ({
 }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
+    // The site ships no favicon; a browser that asks for one gets a 404,
+    // which says nothing about hydration.
+    if (
+      new URL(message.location().url || "about:blank").pathname ===
+      "/favicon.ico"
+    )
+      return;
     if (message.type() === "error") errors.push(message.text());
   });
   page.on("pageerror", (error) => errors.push(error.message));
