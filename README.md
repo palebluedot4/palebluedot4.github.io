@@ -6,20 +6,21 @@ The resume itself, and the ways to get in touch, are on the site.
 
 ## How it is built
 
-The page is [`index.html`](index.html) and [`src/styles.css`](src/styles.css), with no framework and no build step. Every push to `main` runs the checks in [`pages.yml`](.github/workflows/pages.yml); once they pass, the workflow deploys those files and nothing else in the repository.
+The page is React and TypeScript, built with [Vite](https://vite.dev/) and prerendered at build time, so the HTML served already holds the whole resume. Its copy is in [`src/content/resume.ts`](src/content/resume.ts). Every push to `main` runs the checks and browser tests in [`pages.yml`](.github/workflows/pages.yml); once they pass, the workflow deploys only the built `dist/`, and nothing else in the repository.
 
 ## Development
 
 Prerequisites: pnpm, curl and jq. pnpm fetches the Node.js version that [`package.json`](package.json) pins.
 
 ```sh
-make setup  # once per clone: pinned tools and git hooks
+make setup  # once per clone: pinned tools, Playwright's Chromium and git hooks
 make fmt    # format everything in place
 make check  # the offline gate, as CI runs it
+make e2e    # the browser tests of the built page
 make help   # everything else
 ```
 
-To preview the page, open `index.html` in a browser; it needs no server.
+To preview the page, run `pnpm dev` and open the address it prints. To see the built site, run `make build`, then `pnpm preview`.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) without a scope; the commit-msg hook and CI check each one. Work lands directly on `main`, and every push deploys.
 

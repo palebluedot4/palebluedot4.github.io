@@ -1,19 +1,22 @@
 # AGENTS.md
 
-palebluedot4.github.io is the owner's personal resume site: a single static
-page (`index.html`, `style.css`, `main.js`) with no build step, served by
-GitHub Pages. A move to React is planned but not started.
+palebluedot4.github.io is the owner's personal resume site: one page in React
+and TypeScript, built by Vite into `dist/` with the page prerendered to static
+HTML, and served by GitHub Pages.
+[ADR 0001](docs/adr/0001-prerender-react-with-vite.md) records why.
 
 This file is a map. Detail lives in the files it names.
 
 ## Commands
 
-| Command       | What it does                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------ |
-| `make check`  | The definition of done: formatting, Markdown, HTML, local links and shell scripts. Runs when an agent stops. |
-| `make verify` | `check`, plus external links. Needs the network, so the maintainer runs it.                                  |
-| `make fmt`    | Formats everything in place.                                                                                 |
-| `make setup`  | Once per clone: pinned tools and git hooks.                                                                  |
+| Command       | What it does                                                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `make check`  | The definition of done: formatting, Markdown, type-check, lint, the build and its HTML and local links, shell scripts, workflows. Runs when an agent stops. |
+| `make e2e`    | Builds, then runs the browser tests in `e2e/` against `dist/`. The agent sandbox cannot start a browser, so CI and the maintainer run it.                   |
+| `make verify` | `check` and `e2e`, plus external links. Needs the network, so the maintainer runs it.                                                                       |
+| `make fmt`    | Formats everything in place.                                                                                                                                |
+| `make setup`  | Once per clone: pinned tools, Playwright's Chromium and git hooks.                                                                                          |
+| `pnpm dev`    | Vite's dev server, which renders the page in the browser instead of prerendering it.                                                                        |
 
 `make setup` is the maintainer's to run. If a tool is missing, say so rather
 than installing it. Run `make help` for the rest.
@@ -23,6 +26,8 @@ than installing it. Run `make help` for the rest.
 The page is the owner's resume, and a reader may ask about any line of it in
 an interview.
 
+- The copy lives only in `src/content/resume.ts` and in the `<head>` of
+  `index.html`. A diff outside these two never changes copy.
 - Every claim states exactly what the owner did, at its actual scope. Do not
   broaden, generalize, round up or reframe a claim to sound more impressive.
 - Never invent or estimate a number, title, date, role or technology.
@@ -30,23 +35,27 @@ an interview.
   change never rewrites copy along the way.
 - Propose the narrowest wording that covers the facts. When the facts or the
   scope are unclear, ask before writing.
-- The `<title>`, description and Open Graph tags in `<head>` restate the page;
-  they follow the same rules and change with it.
+- The `<title>`, description and Open Graph tags in the `<head>` restate the
+  page; they follow the same rules and change with it.
 
 ## Where things live
 
-| Path                                 | Contents                                                                    |
-| ------------------------------------ | --------------------------------------------------------------------------- |
-| `index.html`, `style.css`, `main.js` | The site. Only these files are deployed.                                    |
-| `.github/workflows/pages.yml`        | Runs the checks, then deploys the files it lists, and nothing else.         |
-| `Makefile`, `package.json`           | The gate and its pinned tools; release binaries are pinned in the Makefile. |
-| `.claude/`                           | Shared Claude Code settings and hooks.                                      |
-| `docs/adr/`                          | Decisions that are hard to reverse. Created with the first one.             |
+| Path                          | Contents                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/`                        | The page: `App.tsx` renders it, `main.tsx` hydrates it, `styles.css` styles it.                |
+| `src/content/resume.ts`       | Every word of the page body, typed.                                                            |
+| `index.html`                  | The `<head>`, and the placeholder the prerendered page fills.                                  |
+| `scripts/prerender.ts`        | Writes the prerendered page into `dist/index.html` after the Vite builds.                      |
+| `e2e/`                        | The Playwright smoke spec of the built page.                                                   |
+| `.github/workflows/pages.yml` | Runs the checks and the browser tests, then deploys the `dist/` they tested, and nothing else. |
+| `Makefile`, `package.json`    | The gate and its pinned tools; release binaries are pinned in the Makefile.                    |
+| `.claude/`                    | Shared Claude Code settings and hooks.                                                         |
+| `docs/adr/`                   | Decisions that are hard to reverse.                                                            |
 
 ## Conventions a tool does not check
 
-- A new file the site needs, such as an image, is deployed only once
-  `pages.yml` lists it.
+- A file the site needs, such as an image, ships only if the build puts it in
+  `dist/`: imported from `src/`, or placed in `public/`.
 - No new runtime dependency, CDN, web font, analytics or tracker without
   asking.
 - Code, comments, configuration and commits are in English.
@@ -61,15 +70,15 @@ link`. A body, if any, follows a blank line and wraps at 72 characters.
 
 ## Deliberately not doing
 
-| Not doing                          | Why                                                                                                                                                                                                         | Until                               |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| Tests                              | One static page; HTML validation and the link check cover what breaks.                                                                                                                                      | The React migration                 |
-| A JS or CSS linter                 | The React template brings its own linter, so one added now would be redone.                                                                                                                                 | The React migration                 |
-| Pull requests and branch rulesets  | One maintainer; the deploy already waits for the checks.                                                                                                                                                    | Someone else contributes            |
-| A Dependabot npm entry             | The Node tools are dev-only and bumped by hand. Dependabot alerts cover them, but its security updates have failed on a pnpm 12 lockfile, so a fix goes in by hand as an override in `pnpm-workspace.yaml`. | The site gains runtime dependencies |
-| External link checks in CI         | Some sites refuse automated requests, which would block deploys.                                                                                                                                            | —                                   |
-| Project skills, subagents, plugins | No procedure repeats yet.                                                                                                                                                                                   | The same procedure is asked again   |
-| Secret scanning                    | A static page holds no secrets or configuration.                                                                                                                                                            | A key or token enters the repo      |
+| Not doing                          | Why                                                                                        | Until                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------- |
+| Unit tests and Vitest              | No logic worth unit-testing yet; the browser smoke spec covers the page.                   | The first pure module worth testing   |
+| Browser tests in `make check`      | The agent sandbox cannot start a browser; CI and `make verify` run them.                   | The sandbox can run a browser         |
+| A CSS linter                       | oxlint covers TypeScript and JavaScript only; the one stylesheet is formatted by Prettier. | The stylesheet is split or redesigned |
+| Pull requests and branch rulesets  | One maintainer; the deploy already waits for the checks.                                   | Someone else contributes              |
+| External link checks in CI         | Some sites refuse automated requests, which would block deploys.                           | —                                     |
+| Project skills, subagents, plugins | No procedure repeats yet.                                                                  | The same procedure is asked again     |
+| Secret scanning                    | A static page holds no secrets or configuration.                                           | A key or token enters the repo        |
 
 ## Changing the harness
 
