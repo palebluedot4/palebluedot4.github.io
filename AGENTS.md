@@ -55,7 +55,8 @@ an interview.
 ## Commits
 
 - Conventional Commits 1.0.0 without a scope: `fix: correct the contact
-link`. The commit-msg hook and CI check it.
+link`. A body, if any, follows a blank line and wraps at 72 characters.
+  The commit-msg hook checks all of it; CI checks all but the wrapping.
 - Work lands directly on `main`, and every push deploys the site.
 
 ## Deliberately not doing

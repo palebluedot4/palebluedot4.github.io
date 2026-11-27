@@ -1,23 +1,32 @@
 #!/usr/bin/env bash
 #
-# Checks a commit message header against Conventional Commits 1.0.0, without
-# a scope: a known type, an optional "!", a description that does not open
-# with a capitalized word (an acronym such as OTLP is fine), has no leading
-# or trailing whitespace and no trailing period, and at most 72 characters.
-# Used by the commit-msg hook and by CI, so the rule has one definition.
+# Checks a commit message against Conventional Commits 1.0.0, without a
+# scope: a known type, an optional "!", and a description that does not open
+# with a capitalized word (an acronym such as HTML is fine), has no leading
+# or trailing whitespace and no trailing period, in a header of at most 72
+# characters. A body is optional; when there is one, it starts after a blank
+# line, as the specification requires. Without --pushed, as the commit-msg
+# hook runs it, each body line is at most 72 characters too, as Pro Git's
+# commit guidelines wrap it
+# (https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project),
+# except a lone URL, a trailer ("Refs: #11") or an indented line, which
+# quotes code or output. Used by the commit-msg hook and by CI, so the rules
+# have one definition.
 #
 # Options, which CI passes:
 #   --pushed      The commit is already shared. Headers git writes for
 #                 commits meant to be squashed before sharing (fixup!,
 #                 squash!, amend!) fail, and so does a hand-written "Merge"
 #                 header: CI lists commits with --no-merges, so a real merge
-#                 never reaches this script there.
-#   --dependabot  For pull requests that dependabot[bot] opened. The
-#                 description may open with a capitalized word and the header
-#                 may be longer, since Dependabot writes "ci: Bump <action>
-#                 from <version> to <version>" and neither can be configured.
-#                 Its own default header, "Bump <dependency> from ...", which
-#                 it uses for security updates, is accepted as is.
+#                 never reaches this script there. Body lines are not
+#                 measured: CI also checks Dependabot's commits, whose
+#                 release notes git does not write.
+#   --dependabot  For commits dependabot[bot] authored. The description may
+#                 open with a capitalized word and the header may be longer,
+#                 since Dependabot writes "ci: Bump <action> from <version> to
+#                 <version>" and neither can be configured. Its own default
+#                 header, "Bump <dependency> from ...", which it uses for
+#                 security updates, is accepted as is.
 
 set -euo pipefail
 
@@ -42,22 +51,36 @@ if [[ $# -ne 1 || ! -r $1 ]]; then
 	exit 2
 fi
 readonly message_file=$1
-readonly max_header=72
+readonly max_line=72
 readonly types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
 
-# The first line that is neither a comment nor blank, without a carriage
-# return a Windows editor may leave. Characters are counted as UTF-8
-# whatever the caller's locale, in the first UTF-8 locale the system has.
+# Characters are counted as UTF-8 whatever the caller's locale, in the first
+# UTF-8 locale the system has, so a line of Chinese is measured in characters.
 utf8_locale=$(locale -a 2>/dev/null | grep -i -m1 -E '^(c|en_us)\.utf-?8$' || true)
 if [[ -n ${utf8_locale} ]]; then
 	export LC_ALL=${utf8_locale}
 fi
-header=$(awk '!/^#/ && NF { sub(/\r$/, ""); print; exit }' "${message_file}")
 
-if [[ -z ${header} ]]; then
+# The message's lines, without comments, a carriage return a Windows editor
+# may leave, or the diff `git commit -v` writes below its scissors line.
+lines=()
+while IFS= read -r line || [[ -n ${line} ]]; do
+	line=${line%$'\r'}
+	[[ ${line} =~ ^#\ -+\ \>8\ -+$ ]] && break
+	[[ ${line} == \#* ]] && continue
+	lines+=("${line}")
+done <"${message_file}"
+
+# The header is the first line that is not blank.
+start=0
+while ((start < ${#lines[@]})) && [[ -z ${lines[start]//[[:space:]]/} ]]; do
+	((start += 1))
+done
+if ((start == ${#lines[@]})); then
 	echo "The commit message is empty." >&2
 	exit 1
 fi
+header=${lines[start]}
 
 fail() {
 	{
@@ -67,6 +90,7 @@ fail() {
 		echo
 		echo "Expected: <type>[!]: <description>   (no scope)"
 		echo "Types:    ${types//|/, }"
+		echo "Example:  fix: correct the contact link"
 	} >&2
 	exit 1
 }
@@ -104,6 +128,29 @@ fi
 if [[ ${description} == *. ]]; then
 	fail "The description ends with a period."
 fi
-if ! ${dependabot} && ((${#header} > max_header)); then
-	fail "The header is ${#header} characters; the limit is ${max_header}."
+if ! ${dependabot} && ((${#header} > max_line)); then
+	fail "The header is ${#header} characters; the limit is ${max_line}."
 fi
+
+body_start=$((start + 1))
+if ((body_start < ${#lines[@]})) && [[ -n ${lines[body_start]//[[:space:]]/} ]]; then
+	fail "The body must start after a blank line."
+fi
+
+${pushed} && exit 0
+
+for ((i = body_start; i < ${#lines[@]}; i++)); do
+	line=${lines[i]}
+	((${#line} <= max_line)) && continue
+	[[ ${line} =~ ^[[:space:]] ]] && continue
+	[[ ${line} =~ ^\<?https?://[^[:space:]]+\>?$ ]] && continue
+	[[ ${line} =~ ^[A-Za-z][A-Za-z0-9-]*:\ [^[:space:]] ]] && continue
+	{
+		echo "A body line is ${#line} characters; the limit is ${max_line}."
+		echo
+		echo "  got: ${line}"
+		echo
+		echo "Wrap the body at ${max_line}. A lone URL, a trailer or an indented line may be longer."
+	} >&2
+	exit 1
+done
