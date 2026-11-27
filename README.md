@@ -6,7 +6,7 @@ The resume itself, and the ways to get in touch, are on the site.
 
 ## How it is built
 
-The page is [`index.html`](index.html), [`src/styles.css`](src/styles.css) and [`public/main.js`](public/main.js), with no framework and no build step. Every push to `main` runs the checks in [`pages.yml`](.github/workflows/pages.yml); once they pass, the workflow deploys those three files and nothing else in the repository.
+The page is [`index.html`](index.html) and [`src/styles.css`](src/styles.css), with no framework and no build step. Every push to `main` runs the checks in [`pages.yml`](.github/workflows/pages.yml); once they pass, the workflow deploys those files and nothing else in the repository.
 
 ## Development
 
