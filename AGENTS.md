@@ -46,6 +46,7 @@ an interview.
 | `src/content/resume.ts`       | Every word of the page body, typed.                                                            |
 | `index.html`                  | The `<head>`, and the placeholder the prerendered page fills.                                  |
 | `scripts/prerender.ts`        | Writes the prerendered page into `dist/index.html` after the Vite builds.                      |
+| `dist/`                       | The build output, and the only thing deployed. Gitignored.                                     |
 | `e2e/`                        | The Playwright smoke spec of the built page.                                                   |
 | `.github/workflows/pages.yml` | Runs the checks and the browser tests, then deploys the `dist/` they tested, and nothing else. |
 | `Makefile`, `package.json`    | The gate and its pinned tools; release binaries are pinned in the Makefile.                    |
@@ -75,6 +76,8 @@ link`. A body, if any, follows a blank line and wraps at 72 characters.
 | Unit tests and Vitest              | No logic worth unit-testing yet; the browser smoke spec covers the page.                   | The first pure module worth testing   |
 | Browser tests in `make check`      | The agent sandbox cannot start a browser; CI and `make verify` run them.                   | The sandbox can run a browser         |
 | A CSS linter                       | oxlint covers TypeScript and JavaScript only; the one stylesheet is formatted by Prettier. | The stylesheet is split or redesigned |
+| React Compiler                     | The page renders once, with no state.                                                      | Profiling shows a render cost         |
+| A router                           | One page.                                                                                  | A second page, as ADR 0001 says       |
 | Pull requests and branch rulesets  | One maintainer; the deploy already waits for the checks.                                   | Someone else contributes              |
 | External link checks in CI         | Some sites refuse automated requests, which would block deploys.                           | —                                     |
 | Project skills, subagents, plugins | No procedure repeats yet.                                                                  | The same procedure is asked again     |
