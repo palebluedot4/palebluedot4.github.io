@@ -18,5 +18,11 @@ const html = await readFile(page, "utf8");
 if (!html.includes(placeholder)) {
   throw new Error(`${page} has no ${placeholder} placeholder`);
 }
-await writeFile(page, html.replace(placeholder, await render()));
+const rendered = await render();
+// A function, so `$&`, `$$` and the like in the copy stay literal instead of
+// being read as replacement patterns.
+await writeFile(
+  page,
+  html.replace(placeholder, () => rendered),
+);
 await rm(ssrDir, { recursive: true });

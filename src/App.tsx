@@ -5,9 +5,15 @@ import { icons } from "./icons.tsx";
 
 /** Renders text between backticks as inline code. */
 function withCode(text: string): ReactNode[] {
-  return text
-    .split("`")
-    .map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : part));
+  const parts = text.split("`");
+  // An unpaired backtick would turn the rest of the line into code; fail the
+  // prerender instead.
+  if (parts.length % 2 === 0) {
+    throw new Error(`Unpaired backtick in: ${text}`);
+  }
+  return parts.map((part, i) =>
+    i % 2 === 1 ? <code key={i}>{part}</code> : part,
+  );
 }
 
 function PeriodText({ period }: { period: Period }) {
