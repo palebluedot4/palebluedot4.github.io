@@ -50,8 +50,11 @@ async function head(page: Page) {
 
 /**
  * Expects every revealed block to end fully opaque. With `scroll`, each is
- * first scrolled to the top of the viewport, past the 150px over which the
- * reveal runs; without it, each must be opaque where it sits after loading.
+ * first scrolled as far up as a reader can bring it: its top to the top of
+ * the viewport or, for a block too near the end of the page to get there,
+ * the page to its bottom. Either way the block has fully entered the
+ * viewport, whatever its height. Without `scroll`, each must be opaque
+ * where it sits after loading.
  */
 async function expectEveryBlockShown(page: Page, scroll: boolean) {
   await page.goto("/");
@@ -59,9 +62,12 @@ async function expectEveryBlockShown(page: Page, scroll: boolean) {
   expect(blocks.length).toBeGreaterThan(0);
   for (const block of blocks) {
     if (scroll) {
-      await block.evaluate((el) =>
-        el.scrollIntoView({ block: "start", behavior: "instant" }),
-      );
+      await block.evaluate((el) => {
+        const top = el.getBoundingClientRect().top + window.scrollY;
+        const bottom =
+          document.documentElement.scrollHeight - window.innerHeight;
+        window.scrollTo({ top: Math.min(top, bottom), behavior: "instant" });
+      });
     }
     // toBeVisible would pass at opacity 0, so the opacity is checked itself.
     await expect(block).toHaveCSS("opacity", "1");
