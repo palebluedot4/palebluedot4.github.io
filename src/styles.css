@@ -425,34 +425,30 @@ code {
   transform: translateY(-3px);
 }
 
-section,
-.experience-item,
-.degree {
-  opacity: 0;
-  transform: translateY(30px);
+/* Content is visible by default. On screen, where motion is welcome and the
+   browser supports scroll-driven animations, each block fades and slides up
+   over the first 150px of scrolling after its top edge enters the viewport:
+   a fixed length, as the whole entry range of a block taller than the
+   viewport would keep it faded until its top reached the top of the screen.
+   Print is left out, or every block below the fold would print blank.
+   `translate`, not `transform`, so the hover lift is untouched. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    section,
+    .experience-item,
+    .degree {
+      animation: reveal ease-out both;
+      animation-timeline: view(); /* after the shorthand, which resets it */
+      animation-range: entry 0% entry 150px;
+    }
+  }
 }
 
-.reveal-on-scroll {
-  opacity: 0;
-  transform: translateY(30px);
-  transition:
-    opacity 0.8s ease-out,
-    transform 0.8s ease-out;
-  will-change: opacity, transform;
-}
-
-.reveal-on-scroll.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.reveal-on-scroll.is-visible.about-card:hover,
-.reveal-on-scroll.is-visible.experience-item:hover,
-.reveal-on-scroll.is-visible.degree:hover {
-  transform: translateY(-5px);
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 30px;
+  }
 }
 
 @keyframes glow {
