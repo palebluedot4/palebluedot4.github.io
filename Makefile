@@ -52,25 +52,32 @@ NODE_LOCK_SUM := $(shell cat package.json pnpm-lock.yaml pnpm-workspace.yaml | s
 PRETTIER := node_modules/.bin/prettier
 MARKDOWNLINT := node_modules/.bin/markdownlint-cli2
 HTML_VALIDATE := node_modules/.bin/html-validate
+TSC := node_modules/.bin/tsc
+OXLINT := node_modules/.bin/oxlint
+VITE := node_modules/.bin/vite
 
 # Every file git would track: committed or not, never ignored. $(wildcard)
 # drops a tracked file deleted from the working tree but not from the index.
 FILES = git ls-files --cached --others --exclude-standard
 tracked = $(wildcard $(shell $(FILES) -- $(1)))
-PRETTIER_FILES = $(call tracked,'*.html' '*.css' '*.js' '*.md' '*.yml' '*.yaml' '*.json' '*.jsonc')
-HTML_FILES = $(call tracked,'*.html')
-LINK_FILES = $(call tracked,'*.html' '*.md')
+PRETTIER_FILES = $(call tracked,'*.html' '*.css' '*.js' '*.ts' '*.tsx' '*.md' '*.yml' '*.yaml' '*.json' '*.jsonc')
+# HTML is checked as built: the source index.html holds the <head> and a
+# placeholder, and the build prerenders the whole page into dist/index.html.
+HTML_FILES = dist/index.html
+LINK_FILES = dist/index.html $(call tracked,'*.md')
 # shfmt takes its indentation from .editorconfig: tabs.
 SHELL_SCRIPTS = $(call tracked,'*.sh' '.githooks/*')
 
 # lychee skips mailto: links unless told otherwise. LinkedIn answers automated
-# requests with its own status 999, so that code counts as reachable.
-LYCHEE_FLAGS := --no-progress --include-fragments
+# requests with its own status 999, so that code counts as reachable. Vite
+# writes root-relative links such as /assets/..., which lychee resolves only
+# against a --root-dir: the site's, dist/.
+LYCHEE_FLAGS := --no-progress --include-fragments --root-dir $(CURDIR)/dist
 
 .DEFAULT_GOAL := help
 .PHONY: help setup tools hooks node-tools installed check verify fmt \
-	format-check markdown-lint html-lint link-check link-check-online shell-lint \
-	workflow-lint
+	format-check markdown-lint typecheck lint build html-lint link-check \
+	link-check-online shell-lint workflow-lint
 
 help: ## Show the available targets
 	@awk 'BEGIN { FS = ":.*## " } /^[a-z%-]+:.*## / { printf "  %-18s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -82,7 +89,7 @@ tools: $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) node-tools ## Install every pi
 hooks: ## Use the repository's git hooks
 	git config core.hooksPath .githooks
 
-check: format-check markdown-lint html-lint link-check shell-lint workflow-lint ## Fast, offline gate; the definition of done
+check: format-check markdown-lint typecheck lint html-lint link-check shell-lint workflow-lint ## Fast, offline gate; the definition of done
 
 verify: check link-check-online ## Full gate: check, plus external links (needs the network)
 
@@ -97,13 +104,28 @@ format-check: installed ## Check formatting
 markdown-lint: installed ## Lint Markdown
 	$(MARKDOWNLINT)
 
-html-lint: installed ## Validate HTML
+# The package.json scripts are the single definition of each command; the
+# targets only run them.
+typecheck: installed ## Type-check TypeScript
+	pnpm run --silent typecheck
+
+lint: installed ## Lint TypeScript and JavaScript, warnings included
+	pnpm run --silent lint
+
+# Vite loads vite.config.ts natively, as Node runs TypeScript itself, rather
+# than bundling it to a temporary file in node_modules, which the sandbox
+# cannot write; the type-check state and the server bundle go to .cache/
+# for the same reason.
+build: installed ## Build the site into dist/, with the page prerendered
+	pnpm run --silent build
+
+html-lint: build ## Validate the built HTML
 	$(HTML_VALIDATE) $(HTML_FILES)
 
-link-check: installed ## Check local links and anchors, offline
+link-check: build ## Check local links and anchors, offline
 	$(LYCHEE) $(LYCHEE_FLAGS) --offline $(LINK_FILES)
 
-link-check-online: installed ## Check every link, external ones included
+link-check-online: build ## Check every link, external ones included
 	$(LYCHEE) $(LYCHEE_FLAGS) --accept '200..=299,999' $(LINK_FILES)
 
 shell-lint: installed ## Lint shell scripts and check their formatting
@@ -118,7 +140,7 @@ workflow-lint: installed ## Lint GitHub Actions workflows for security problems
 # Fails, rather than installing, when a tool is missing or stale: the gate
 # may run inside the sandbox, and tools are installed only by `make tools`.
 installed:
-	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE); do \
+	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE) $(TSC) $(OXLINT) $(VITE); do \
 		[[ -x $$t ]] || { echo "$$t is not installed; run \`make tools\`." >&2; exit 1; }; \
 	done
 	@[[ $$(cat node_modules/.lock-sum 2>/dev/null) == "$(NODE_LOCK_SUM)" ]] \

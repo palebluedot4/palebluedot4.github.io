@@ -1,7 +1,8 @@
 {
   "private": true,
-  "description": "Pinned Node tools for the repository's gate; the site itself has no build yet.",
-  "packageManager": "pnpm@12.14.0",
+  "description": "The resume site: React, prerendered at build time by Vite, plus the pinned Node tools for the repository's gate.",
+  "type": "module",
+  "packageManager": "pnpm@12.22.0",
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -9,9 +10,27 @@
       "onFail": "download"
     }
   },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --configLoader native && vite build --configLoader native --ssr src/entry-server.tsx --outDir .cache/ssr && node scripts/prerender.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "oxlint --deny-warnings"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
   "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
     "html-validate": "11.21.1",
-    "markdownlint-cli2": "0.24.0",
-    "prettier": "3.9.10"
+    "markdownlint-cli2": "0.24.2",
+    "oxlint": "1.94.0",
+    "prettier": "3.10.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.8"
   }
 }

@@ -2,6 +2,6 @@
   "$schema": "./node_modules/html-validate/dist/schema/config.json",
   "extends": ["html-validate:recommended", "html-validate:prettier"],
   "rules": {
-    "no-raw-characters": ["error", { "relaxed": true }]
+    "attr-case": ["error", { "style": ["lowercase", "camelcase"] }]
   }
 }

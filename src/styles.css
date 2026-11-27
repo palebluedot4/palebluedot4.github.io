@@ -71,7 +71,7 @@ body::before {
   pointer-events: none;
 }
 
-body > header {
+#root > header {
   position: relative;
   padding: 5rem 0 4rem;
   text-align: center;
@@ -466,7 +466,7 @@ section,
 }
 
 @media (max-width: 768px) {
-  body > header {
+  #root > header {
     padding: 3rem 0 2.5rem;
   }
 
@@ -525,7 +525,7 @@ section,
 }
 
 @media (max-width: 480px) {
-  body > header {
+  #root > header {
     padding: 2rem 0 2rem;
   }
 
