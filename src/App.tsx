@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { CosmicBackground } from "./CosmicBackground.tsx";
 import { resume, type Period } from "./content/resume.ts";
 import { icons } from "./icons.tsx";
@@ -22,7 +22,7 @@ function PeriodText({ period }: { period: Period }) {
   );
 }
 
-export default function App() {
+function App() {
   const { links, about, experience, education, contact } = resume;
   return (
     <>
@@ -120,5 +120,17 @@ export default function App() {
         </div>
       </footer>
     </>
+  );
+}
+
+/**
+ * The page as both entries render it: src/entry-server.tsx prerenders it at
+ * build time and src/main.tsx hydrates it, so the two trees cannot differ.
+ */
+export function Root() {
+  return (
+    <StrictMode>
+      <App />
+    </StrictMode>
   );
 }

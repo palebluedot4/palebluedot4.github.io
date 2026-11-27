@@ -51,6 +51,9 @@ export interface Resume {
   footer: string;
 }
 
+/** Where both email links lead: the header icon and the contact link. */
+const emailHref = "mailto:bruce14sparky@gmail.com";
+
 export const resume = {
   name: "Bruce Yeh",
   headline: "Backend Engineer",
@@ -70,7 +73,7 @@ export const resume = {
         external: true,
       },
       {
-        href: "mailto:bruce14sparky@gmail.com",
+        href: emailHref,
         label: "Send an email",
         icon: "email",
         external: false,
@@ -147,7 +150,7 @@ export const resume = {
   },
   contact: {
     heading: "Contact Me",
-    href: "mailto:bruce14sparky@gmail.com",
+    href: emailHref,
     text: "Get In Touch",
   },
   footer: "© 2025–2026 Bruce Yeh",
