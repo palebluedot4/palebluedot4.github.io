@@ -3,7 +3,10 @@
 
 # New releases wait 7 days (in minutes) before pnpm resolves them, like the
 # Dependabot cooldown, so a compromised release has time to be caught and
-# pulled first.
+# pulled first. pnpm applies it to security fixes too, including Dependabot's:
+# to take a fix younger than that, list the package under
+# minimumReleaseAgeExclude, with the advisory beside it, and remove it once
+# the release is 7 days old.
 minimumReleaseAge: 10080
 
 overrides:

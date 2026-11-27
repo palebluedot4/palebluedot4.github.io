@@ -1,5 +1,7 @@
 # Version updates wait out a cooldown, so a compromised release has time to be
-# caught and pulled before it is proposed here; security updates are exempt.
+# caught and pulled before it is proposed here; security updates are exempt,
+# though pnpm's own minimumReleaseAge still applies to npm (see
+# pnpm-workspace.yaml).
 # Once a month per ecosystem, all in one pull request, merged by hand: without
 # required checks on main, auto-merge would not wait for them. npm covers
 # package.json and pnpm-lock.yaml: React at runtime, and the dev tools. Its
