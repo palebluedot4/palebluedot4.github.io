@@ -3,7 +3,8 @@
 # `make check` is the definition of done: fast and offline, so it can run
 # every time an agent stops. It never installs a tool; `make tools` does, and
 # `make check` fails until it has. `make verify` adds whatever needs the
-# network. A check is added when the first file it checks is added.
+# network or a browser, which the agent sandbox cannot start. A check is
+# added when the first file it checks is added.
 #
 # On a fresh machine with pnpm, curl and jq installed, `make setup` installs
 # everything else; pnpm fetches the Node.js that package.json pins.
@@ -55,6 +56,13 @@ HTML_VALIDATE := node_modules/.bin/html-validate
 TSC := node_modules/.bin/tsc
 OXLINT := node_modules/.bin/oxlint
 VITE := node_modules/.bin/vite
+PLAYWRIGHT := node_modules/.bin/playwright
+
+# Each Playwright release pins its own browser build, which `make tools`
+# installs into Playwright's cache: Chromium's headless shell, all the tests
+# need. CI adds --with-deps, which also installs the system libraries it
+# needs on Linux.
+PLAYWRIGHT_INSTALL_FLAGS ?=
 
 # Every file git would track: committed or not, never ignored. $(wildcard)
 # drops a tracked file deleted from the working tree but not from the index.
@@ -75,23 +83,24 @@ SHELL_SCRIPTS = $(call tracked,'*.sh' '.githooks/*')
 LYCHEE_FLAGS := --no-progress --include-fragments --root-dir $(CURDIR)/dist
 
 .DEFAULT_GOAL := help
-.PHONY: help setup tools hooks node-tools installed check verify fmt \
-	format-check markdown-lint typecheck lint build html-lint link-check \
-	link-check-online shell-lint workflow-lint
+.PHONY: help setup tools hooks node-tools browser installed \
+	browser-installed check verify fmt format-check markdown-lint typecheck \
+	lint build html-lint link-check link-check-online e2e shell-lint \
+	workflow-lint
 
 help: ## Show the available targets
-	@awk 'BEGIN { FS = ":.*## " } /^[a-z%-]+:.*## / { printf "  %-18s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
+	@awk 'BEGIN { FS = ":.*## " } /^[a-z0-9%-]+:.*## / { printf "  %-18s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 setup: tools hooks ## Once per clone: pinned tools and git hooks
 
-tools: $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) node-tools ## Install every pinned tool
+tools: $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) node-tools browser ## Install every pinned tool
 
 hooks: ## Use the repository's git hooks
 	git config core.hooksPath .githooks
 
 check: format-check markdown-lint typecheck lint html-lint link-check shell-lint workflow-lint ## Fast, offline gate; the definition of done
 
-verify: check link-check-online ## Full gate: check, plus external links (needs the network)
+verify: check e2e link-check-online ## Full gate: check, browser tests and external links
 
 fmt: installed ## Format everything in place
 	$(PRETTIER) --write --log-level warn $(PRETTIER_FILES)
@@ -128,6 +137,11 @@ link-check: build ## Check local links and anchors, offline
 link-check-online: build ## Check every link, external ones included
 	$(LYCHEE) $(LYCHEE_FLAGS) --accept '200..=299,999' $(LINK_FILES)
 
+# Offline: the spec answers the page's requests from dist/ itself, with no
+# server.
+e2e: build browser-installed ## Run the browser tests against the built site
+	pnpm run --silent e2e
+
 shell-lint: installed ## Lint shell scripts and check their formatting
 	$(SHELLCHECK) $(SHELL_SCRIPTS)
 	$(SHFMT) -d $(SHELL_SCRIPTS)
@@ -140,11 +154,17 @@ workflow-lint: installed ## Lint GitHub Actions workflows for security problems
 # Fails, rather than installing, when a tool is missing or stale: the gate
 # may run inside the sandbox, and tools are installed only by `make tools`.
 installed:
-	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE) $(TSC) $(OXLINT) $(VITE); do \
+	@set -euo pipefail; for t in $(LYCHEE) $(SHELLCHECK) $(SHFMT) $(ZIZMOR) $(PRETTIER) $(MARKDOWNLINT) $(HTML_VALIDATE) $(TSC) $(OXLINT) $(VITE) $(PLAYWRIGHT); do \
 		[[ -x $$t ]] || { echo "$$t is not installed; run \`make tools\`." >&2; exit 1; }; \
 	done
 	@[[ $$(cat node_modules/.lock-sum 2>/dev/null) == "$(NODE_LOCK_SUM)" ]] \
 		|| { echo "node_modules does not match pnpm-lock.yaml; run \`make tools\`." >&2; exit 1; }
+
+# Only `make e2e` needs the browser, so `make check` does not look for it.
+# Playwright names the directory its pinned build installs into.
+browser-installed: installed
+	@set -euo pipefail; dir=$$($(PLAYWRIGHT) install --dry-run chromium --only-shell | awk '/Install location:/ { print $$3; exit }'); \
+	[[ -n $$dir && -d $$dir ]] || { echo "Playwright's Chromium is not installed; run \`make tools\`." >&2; exit 1; }
 
 $(LYCHEE):
 	@mkdir -p bin
@@ -200,6 +220,9 @@ node-tools:
 	@set -euo pipefail; if [[ $$(cat node_modules/.lock-sum 2>/dev/null) != "$(NODE_LOCK_SUM)" ]]; then \
 		pnpm install --frozen-lockfile && echo "$(NODE_LOCK_SUM)" > node_modules/.lock-sum; \
 	fi
+
+browser: node-tools
+	$(PLAYWRIGHT) install chromium --only-shell $(PLAYWRIGHT_INSTALL_FLAGS)
 
 print-%: ## Print a variable, e.g. make print-LYCHEE_VERSION
 	@echo $($*)
