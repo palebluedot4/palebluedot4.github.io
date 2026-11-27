@@ -13,8 +13,9 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request supersedes its older run. On main a run is
-# never cancelled, so a deploy is not cut off halfway.
+# A newer push to a pull request supersedes its older run. On main a running
+# deploy is never cut off halfway, but a run still waiting is replaced by a
+# newer push's, which checks the commit messages of that push alone.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

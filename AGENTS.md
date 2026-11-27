@@ -61,15 +61,15 @@ link`. A body, if any, follows a blank line and wraps at 72 characters.
 
 ## Deliberately not doing
 
-| Not doing                          | Why                                                                         | Until                             |
-| ---------------------------------- | --------------------------------------------------------------------------- | --------------------------------- |
-| Tests                              | One static page; HTML validation and the link check cover what breaks.      | The React migration               |
-| A JS or CSS linter                 | The React template brings its own linter, so one added now would be redone. | The React migration               |
-| Pull requests and branch rulesets  | One maintainer; the deploy already waits for the checks.                    | Someone else contributes          |
-| Dependabot for the Node tools      | It cannot update a pnpm 12 lockfile; they are bumped by hand.               | Dependabot supports it            |
-| External link checks in CI         | Some sites refuse automated requests, which would block deploys.            | —                                 |
-| Project skills, subagents, plugins | No procedure repeats yet.                                                   | The same procedure is asked again |
-| Secret scanning                    | A static page holds no secrets or configuration.                            | A key or token enters the repo    |
+| Not doing                          | Why                                                                                                                                                                                                         | Until                               |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Tests                              | One static page; HTML validation and the link check cover what breaks.                                                                                                                                      | The React migration                 |
+| A JS or CSS linter                 | The React template brings its own linter, so one added now would be redone.                                                                                                                                 | The React migration                 |
+| Pull requests and branch rulesets  | One maintainer; the deploy already waits for the checks.                                                                                                                                                    | Someone else contributes            |
+| A Dependabot npm entry             | The Node tools are dev-only and bumped by hand. Dependabot alerts cover them, but its security updates have failed on a pnpm 12 lockfile, so a fix goes in by hand as an override in `pnpm-workspace.yaml`. | The site gains runtime dependencies |
+| External link checks in CI         | Some sites refuse automated requests, which would block deploys.                                                                                                                                            | —                                   |
+| Project skills, subagents, plugins | No procedure repeats yet.                                                                                                                                                                                   | The same procedure is asked again   |
+| Secret scanning                    | A static page holds no secrets or configuration.                                                                                                                                                            | A key or token enters the repo      |
 
 ## Changing the harness
 
