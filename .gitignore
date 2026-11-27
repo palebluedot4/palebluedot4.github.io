@@ -8,9 +8,8 @@
 /dist/
 /.cache/
 
-# Playwright's output: traces and screenshots of failed tests, and its report
+# Playwright's output: traces and screenshots of failed tests
 /test-results/
-/playwright-report/
 
 # macOS
 .DS_Store

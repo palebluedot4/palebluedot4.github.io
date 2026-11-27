@@ -1,23 +1,9 @@
 {
+  "extends": "./tsconfig.node.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./.cache/tsconfig.e2e.tsbuildinfo",
-    "target": "es2023",
-    "lib": ["ES2023", "DOM"],
-    "types": ["node"],
-    "skipLibCheck": true,
-
-    /* Bundler mode */
-    "module": "nodenext",
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "moduleDetection": "force",
-    "noEmit": true,
-
-    /* Linting */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    /* The callbacks the spec passes to the page run in the browser */
+    "lib": ["ES2023", "DOM"]
   },
   "include": ["playwright.config.ts", "e2e"]
 }
