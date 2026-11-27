@@ -63,7 +63,7 @@ case "${file}" in
 	run node_modules/.bin/prettier --write --log-level warn "${file}"
 	run "$(bin ZIZMOR)" --offline --no-progress "${file}"
 	;;
-*.ts | *.tsx | *.js)
+*.ts | *.tsx | *.js | *.mjs)
 	run node_modules/.bin/prettier --write --log-level warn "${file}"
 	run node_modules/.bin/oxlint --deny-warnings "${file}"
 	;;

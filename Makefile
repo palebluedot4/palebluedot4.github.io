@@ -68,7 +68,7 @@ PLAYWRIGHT_INSTALL_FLAGS ?=
 # drops a tracked file deleted from the working tree but not from the index.
 FILES = git ls-files --cached --others --exclude-standard
 tracked = $(wildcard $(shell $(FILES) -- $(1)))
-PRETTIER_FILES = $(call tracked,'*.html' '*.css' '*.js' '*.ts' '*.tsx' '*.md' '*.yml' '*.yaml' '*.json' '*.jsonc')
+PRETTIER_FILES = $(call tracked,'*.html' '*.css' '*.js' '*.mjs' '*.ts' '*.tsx' '*.md' '*.yml' '*.yaml' '*.json' '*.jsonc')
 # HTML is checked as built: the source index.html holds the <head> and a
 # placeholder, and the build prerenders the whole page into dist/index.html.
 HTML_FILES = dist/index.html
