@@ -1,124 +1,44 @@
-import { StrictMode, type ReactNode } from "react";
-import { CosmicBackground } from "./CosmicBackground.tsx";
-import { resume, type Period } from "./content/resume.ts";
-import { icons } from "./icons.tsx";
-
-/** Renders text between backticks as inline code. */
-function withCode(text: string): ReactNode[] {
-  const parts = text.split("`");
-  // An unpaired backtick would turn the rest of the line into code; fail the
-  // prerender instead.
-  if (parts.length % 2 === 0) {
-    throw new Error(`Unpaired backtick in: ${text}`);
-  }
-  return parts.map((part, i) =>
-    i % 2 === 1 ? <code key={i}>{part}</code> : part,
-  );
-}
-
-function PeriodText({ period }: { period: Period }) {
-  return period.map((part, i) =>
-    typeof part === "string" ? (
-      part
-    ) : (
-      <time key={i} dateTime={part.datetime}>
-        {part.text}
-      </time>
-    ),
-  );
-}
+import { StrictMode, useEffect } from "react";
+import { Education } from "./components/Education.tsx";
+import { Experience } from "./components/Experience.tsx";
+import { Hero } from "./components/Hero.tsx";
+import { HowIWork } from "./components/HowIWork.tsx";
+import { Section } from "./components/Section.tsx";
+import { SectionNav } from "./components/SectionNav.tsx";
+import { SelectedWork } from "./components/SelectedWork.tsx";
+import { resume } from "./content/resume.ts";
+import { usePointerLight } from "./pointer.ts";
+import { Starfield } from "./Starfield.tsx";
 
 function App() {
-  const { links, about, experience, education, contact } = resume;
+  usePointerLight();
+
+  // Marks the page once hydration has committed. The browser tests wait for
+  // it before checking that hydration logged no error.
+  useEffect(() => {
+    document.documentElement.dataset.hydrated = "";
+  }, []);
+
+  const { contact } = resume;
   return (
     <>
-      <CosmicBackground />
-      <header>
-        <div className="container">
-          <h1 className="name">{resume.name}</h1>
-          <p className="title">{resume.headline}</p>
-          <nav className="contact-info" aria-label={links.label}>
-            {links.items.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                target={link.external ? "_blank" : undefined}
-                rel={link.external ? "noopener noreferrer" : undefined}
-                aria-label={link.label}
-              >
-                {icons[link.icon]}
-              </a>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      <main className="container">
-        <section id="about" aria-labelledby="about-heading">
-          <h2 id="about-heading">{about.heading}</h2>
-          <div className="about-card">
-            {about.paragraphs.map((paragraph, i) => (
-              <p key={i}>{paragraph}</p>
-            ))}
-            <ul className="about-values">
-              {about.values.map((value, i) => (
-                <li key={i}>{value}</li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="experience" aria-labelledby="experience-heading">
-          <h2 id="experience-heading">{experience.heading}</h2>
-          {experience.roles.map((role, i) => (
-            <article key={i} className="experience-item">
-              <header className="experience-header">
-                <h3 className="job-title">{role.title}</h3>
-                <p className="company">{role.company}</p>
-                <p className="duration">
-                  <PeriodText period={role.period} />
-                </p>
-              </header>
-              <ul className="achievements">
-                {role.achievements.map((achievement, j) => (
-                  <li key={j}>{withCode(achievement)}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </section>
-
-        <section id="education" aria-labelledby="education-heading">
-          <h2 id="education-heading">{education.heading}</h2>
-          {education.degrees.map((degree, i) => (
-            <article key={i} className="degree">
-              <h3 className="school">{degree.school}</h3>
-              <p className="department">{degree.department}</p>
-              {"program" in degree && (
-                <p className="program">{degree.program}</p>
-              )}
-              <p className="year">
-                <PeriodText period={degree.period} />
-              </p>
-            </article>
-          ))}
-        </section>
-
-        <section className="contact-section" aria-labelledby="contact-heading">
-          <h2 id="contact-heading">{contact.heading}</h2>
-          <address>
-            <a href={contact.href} className="contact-link">
+      <Starfield />
+      <Hero />
+      <SectionNav />
+      <main className="main">
+        <SelectedWork />
+        <Experience />
+        <HowIWork />
+        <Education />
+        <Section id="contact" heading={contact.heading} className="contact">
+          <p className="reveal">
+            <a className="mailto" href={contact.href}>
               {contact.text}
             </a>
-          </address>
-        </section>
+          </p>
+        </Section>
       </main>
-
-      <footer>
-        <div className="container">
-          <small>{resume.footer}</small>
-        </div>
-      </footer>
+      <footer className="footer">{resume.footer}</footer>
     </>
   );
 }

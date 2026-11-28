@@ -1,723 +1,2213 @@
+/*
+ * The page's one stylesheet. Deep-space purple and gold: the gold for the
+ * outer cards' frames, the figures and what can be acted on; purple for the
+ * cards nested in them. The only other colors are star colors (blackbody
+ * values, as in Starfield.tsx). System fonts only.
+ */
+
 :root {
-  --deep-space: #0a0514;
-  --dark-purple: #1a1625;
-  --royal-purple: #4338ca;
-  --bright-purple: #6d5bd0;
-  --cosmic-purple: #8b7fb8;
-  --soft-purple: #a89cc8;
+  --bg: #0a0514;
+  /* Body text, near-white on every card. */
+  --text: #ece6f5;
+  --soft: #d4cce6;
+  /* Secondary text: dates, labels, the periods. */
+  --muted: #a99fc6;
   --gold: #d4af37;
-  --light-gold: #f4d03f;
-  --text-muted: #c7c1e0;
-  --text-light: #f8f7fc;
+  --gold-light: #f4d03f;
+  /* An M-class star's color: the highlight and scale figures. */
+  --ember: #ffcc6f;
+  --ink: #1a1625;
+  --indigo: #4338ca;
+  --violet: #6d5bd0;
+  --lavender: #8b7fb8;
+  --surface: rgb(26 22 37 / 0.58);
+  --line: rgb(139 127 184 / 0.2);
+  --gold-line: rgb(212 175 55 / 0.5);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* One card system: a radius, a padding and a gap for every block. */
+  --radius: 16px;
+  --pad: 24px;
+  --gap: 20px;
+  --max: 1040px;
+  --section-gap: 112px;
+  --outer-max: 880px;
+
+  /* The fixed nav pill's distance from the top of the viewport. */
+  --nav-top: 14px;
+}
+
+html {
+  /* The scrollbar's room stays when an open dialog stops the page
+     scrolling, so the page does not shift sideways. */
+  scrollbar-gutter: stable;
+  /* Anchor jumps, keyboard focus and the script's jumps, which read this
+     too (scroll.ts), stop just under the nav pill, never behind it (WCAG
+     2.4.11): its top, its height (2 x 1px border, 2 x 5px padding and
+     2 x 7px link padding around one 1.2-line link) and a 20px margin. */
+  scroll-padding-top: calc(var(--nav-top) + 26px + 0.875rem * 1.2 + 20px);
+  color-scheme: dark;
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The starfield, fixed behind everything; blank until it is drawn. As tall
+   as the viewport with a mobile URL bar hidden, so the bar showing or
+   hiding does not resize it (Starfield.tsx). */
+.starfield {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+:where(h1, h2, h3, h4, p, ul, ol, dl, dd) {
   margin: 0;
+}
+
+:where(ul, ol) {
   padding: 0;
+  list-style: none;
 }
 
-html {
-  color-scheme: dark;
-  scroll-behavior: smooth;
+a {
+  color: inherit;
 }
 
-body {
-  position: relative;
-  min-height: 100vh;
-  overflow-x: hidden;
-  color: var(--text-light);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif,
-    "Apple Color Emoji",
-    "Segoe UI Emoji";
-  font-size: 1rem;
-  line-height: 1.8;
-  background: var(--deep-space);
+button {
+  font-family: inherit;
 }
 
-body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(
-      ellipse at 20% 30%,
-      rgba(106, 90, 205, 0.15) 0%,
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse at 80% 70%,
-      rgba(212, 175, 55, 0.1) 0%,
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse at 50% 50%,
-      rgba(67, 56, 202, 0.08) 0%,
-      transparent 60%
-    );
-  pointer-events: none;
+:focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
-.cosmic-canvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.8;
-}
-
-#root > header {
-  position: relative;
-  padding: 5rem 0 4rem;
-  text-align: center;
-  background: linear-gradient(
-    180deg,
-    rgba(26, 22, 37, 0.9) 0%,
-    transparent 100%
-  );
-  border-bottom: 1px solid rgba(67, 56, 202, 0.2);
-}
-
-main {
-  padding: 3rem 0;
-}
-
-section {
-  margin-bottom: 5rem;
-}
-
-section:last-of-type {
-  margin-bottom: 0;
-}
-
-footer {
-  margin-top: 3rem;
-  padding: 1.5rem 2rem;
-  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
-  color: var(--cosmic-purple);
-  font-size: 0.8rem;
-  text-align: center;
-  background: rgba(26, 22, 37, 0.8);
-  border-top: 1px solid rgba(67, 56, 202, 0.4);
-}
-
-h2 {
-  position: relative;
-  display: inline-block;
-  margin-bottom: 2.5rem;
-  padding-bottom: 0.8rem;
-  color: var(--gold);
-  font-size: 2rem;
-  letter-spacing: 1px;
-}
-
-h2::after {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 60%;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--gold),
-    var(--royal-purple),
-    transparent
-  );
-  border-radius: 2px;
+/* Headings and scroll targets take focus from code only, after a jump. */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 
 code {
-  padding: 0.1rem 0.2rem;
-  color: var(--gold);
-  font-family:
-    ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo,
-    monospace;
-  font-size: 0.9em;
-  background-color: rgba(255, 255, 255, 0.15);
-  border-radius: 4px;
+  font-family: var(--mono);
+  font-size: 0.86em;
+  padding: 0.06em 0.34em;
+  border-radius: 5px;
+  background: rgb(109 91 208 / 0.2);
+  color: #e6defc;
+  overflow-wrap: anywhere;
 }
 
-.container {
-  max-width: 900px;
-  margin: 0 auto;
-  padding-left: max(2rem, env(safe-area-inset-left));
-  padding-right: max(2rem, env(safe-area-inset-right));
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Link pills ---------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition:
+    border-color 200ms var(--ease),
+    background-color 200ms var(--ease),
+    color 200ms var(--ease),
+    transform 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+
+.pill svg {
+  width: 16px;
+  height: 16px;
+  color: var(--lavender);
+  transition: color 200ms var(--ease);
+}
+
+.pill:hover {
+  border-color: var(--gold-line);
+  background: rgb(34 28 52 / 0.78);
+  color: var(--gold-light);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -10px rgb(212 175 55 / 0.45);
+}
+
+.pill:hover svg {
+  color: var(--gold-light);
+}
+
+.pill:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* ---------- Hero: the whole first screen ---------- */
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(32px, 5vh, 64px) 24px clamp(20px, 3vh, 40px);
+  text-align: center;
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 38%,
+    rgb(67 56 202 / 0.15),
+    rgb(109 91 208 / 0.05) 45%,
+    transparent 75%
+  );
+}
+
+.hero-inner {
+  width: 100%;
+  max-width: 1040px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .name {
-  margin-bottom: 0.5rem;
-  color: transparent;
-  font-size: 3.5rem;
+  font-size: clamp(3rem, min(6.6vw, 10vh), 7.4rem);
   font-weight: 700;
-  letter-spacing: 2px;
-  background: linear-gradient(
-    135deg,
-    var(--gold) 0%,
-    var(--light-gold) 50%,
-    var(--gold) 100%
-  );
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  background: linear-gradient(180deg, #fbeeb8 0%, #f4d03f 55%, #d4af37 100%);
   background-clip: text;
   -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: glow 3s ease-in-out infinite;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgb(212 175 55 / 0.32))
+    drop-shadow(0 0 60px rgb(244 208 63 / 0.12));
+  animation: rise 900ms var(--ease) both;
 }
 
-.title {
-  margin-bottom: 2rem;
-  color: var(--text-muted);
-  font-size: 1.2rem;
-  font-weight: 300;
-  letter-spacing: 3px;
-  text-transform: uppercase;
+.native-name {
+  margin-top: 10px;
+  font-size: clamp(1rem, 1.6vw, 1.2rem);
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  animation: rise 900ms var(--ease) 80ms both;
 }
 
-.contact-info {
+.headline {
+  margin-top: clamp(12px, 2.2vh, 24px);
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  animation: rise 900ms var(--ease) 160ms both;
+}
+
+.focus {
+  margin-top: 6px;
   display: flex;
-  gap: 2rem;
+  flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
+  gap: 4px 0;
+  color: var(--ember);
+  font-size: 1.0625rem;
+  animation: rise 900ms var(--ease) 200ms both;
 }
 
-.contact-info a {
-  position: relative;
+.focus li + li::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 14px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--lavender);
+}
+
+.summary {
+  margin-top: clamp(10px, 1.8vh, 18px);
+  max-width: 62ch;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--text);
+  text-wrap: pretty;
+  animation: rise 900ms var(--ease) 260ms both;
+}
+
+.location {
+  margin-top: 8px;
   display: inline-flex;
   align-items: center;
-  color: var(--gold);
-  transition: all 0.4s ease;
+  gap: 6px;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  animation: rise 900ms var(--ease) 300ms both;
 }
 
-.contact-info a::after {
+.location svg {
+  width: 15px;
+  height: 15px;
+  color: var(--lavender);
+}
+
+.hero-links {
+  margin-top: clamp(14px, 2.4vh, 26px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  animation: rise 900ms var(--ease) 360ms both;
+}
+
+/* ---------- Highlights: four equal cards that link to the evidence ---------- */
+
+.highlights {
+  width: 100%;
+  margin-top: clamp(22px, 4vh, 48px);
+  animation: rise 900ms var(--ease) 440ms both;
+}
+
+.highlights-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.highlights-heading::before,
+.highlights-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(139 127 184 / 0.35) 60%,
+    transparent
+  );
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.stats > li {
+  display: flex;
+}
+
+.stats .stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 26px 17px;
+  text-align: center;
+  text-decoration: none;
+  background:
+    radial-gradient(
+      ellipse 80% 60% at 50% 0%,
+      rgb(212 175 55 / 0.09),
+      transparent 70%
+    ),
+    var(--surface);
+  cursor: pointer;
+}
+
+.stat:hover,
+.stat:focus-visible {
+  border-color: var(--gold-line);
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 16px 40px -18px rgb(244 208 63 / 0.35);
+}
+
+.stat:focus-visible {
+  outline-offset: 4px;
+  border-radius: var(--radius);
+}
+
+.stat:active {
+  transform: translateY(-1px);
+}
+
+.stat-figure {
+  display: block;
+  font-size: clamp(1.5rem, 2.1vw, 1.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ember);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 22px rgb(255 204 111 / 0.25);
+}
+
+.count-stack {
+  display: inline-grid;
+}
+
+.count-stack > * {
+  grid-area: 1 / 1;
+}
+
+.count-ghost {
+  visibility: hidden;
+}
+
+.stat-label {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+  text-wrap: balance;
+}
+
+/* A small arrow overlaid on the top-right corner, so it reserves
+   no space. It slides in on hover and focus. */
+.stat-more {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid rgb(244 208 63 / 0.45);
+  border-radius: 50%;
+  background: rgb(212 175 55 / 0.12);
+  color: var(--gold-light);
+  opacity: 0;
+  transform: translate(-5px, 5px);
+  transition:
+    opacity 220ms var(--ease),
+    transform 220ms var(--ease);
+}
+
+.stat:hover .stat-more,
+.stat:focus-visible .stat-more {
+  opacity: 1;
+  transform: translate(0, 0);
+}
+
+/* Without hover, the affordance stays visible, dimmer. */
+@media (hover: none) {
+  .stat-more {
+    opacity: 0.7;
+    transform: none;
+  }
+}
+
+.cue {
+  margin-top: clamp(16px, 3vh, 40px);
+  padding: 8px;
+  border-radius: 999px;
+  color: var(--muted);
+  transition: color 200ms var(--ease);
+  animation: fade 1200ms ease 1100ms both;
+}
+
+.cue:hover {
+  color: var(--gold-light);
+}
+
+.cue-track {
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 32px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  opacity: 0.8;
+}
+
+.cue-dot {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  width: 4px;
+  height: 7px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--gold-light);
+  animation: cue 2.2s var(--ease) infinite;
+}
+
+@keyframes cue {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(11px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(11px);
+    opacity: 0;
+  }
+}
+
+/* Entrances use `translate`, so a hover's `transform` never fights them. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- The nav pill, fixed and centered, shown after the hero ---------- */
+
+.nav {
+  position: fixed;
+  top: var(--nav-top);
+  left: 50%;
+  z-index: 20;
+  max-width: calc(100% - 24px);
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(18 14 30 / 0.78);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  opacity: 0;
+  transform: translate(-50%, -10px);
+  pointer-events: none;
+  transition:
+    opacity 260ms var(--ease),
+    transform 260ms var(--ease);
+}
+
+/* Shown after the hero, and whenever the keyboard reaches it. */
+.nav[data-shown="true"],
+.nav:focus-within {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+
+.nav ul {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 999px;
+}
+
+.nav ul::-webkit-scrollbar {
+  display: none;
+}
+
+.nav li {
+  flex: none;
+}
+
+.nav a {
+  display: block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--muted);
+  text-decoration: none;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.nav a:focus-visible {
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+.nav a:hover {
+  color: var(--text);
+  background: rgb(139 127 184 / 0.16);
+}
+
+.nav a:active {
+  background: rgb(139 127 184 / 0.26);
+}
+
+.nav a[aria-current="true"] {
+  color: var(--ink);
+  background: var(--gold-light);
+}
+
+.nav .nav-home {
+  padding-inline: 14px 12px;
+  color: var(--gold-light);
+  font-weight: 650;
+}
+
+.nav-home-item {
+  position: relative;
+  margin-right: 4px;
+  padding-right: 6px;
+}
+
+.nav-home-item::after {
   content: "";
   position: absolute;
-  bottom: -5px;
-  left: 50%;
-  width: 0;
-  height: 2px;
-  background: var(--light-gold);
-  transform: translateX(-50%);
-  transition: all 0.4s ease;
+  right: 0;
+  top: 25%;
+  bottom: 25%;
+  width: 1px;
+  background: var(--line);
 }
 
-.contact-info a:hover {
-  filter: drop-shadow(0 5px 15px rgba(212, 175, 55, 0.4));
+/* ---------- The single centered column ---------- */
+
+.main {
+  max-width: calc(var(--max) + 48px);
+  margin: 0 auto;
+  padding: 96px 24px 0;
+}
+
+.section + .section {
+  margin-top: var(--section-gap);
+}
+
+/* Centered heading; a hairline each side that fades out near the text and
+   toward the outer edge, so it reads as one line passing behind it. */
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  max-width: 720px;
+  margin: 0 auto 36px;
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-align: center;
+}
+
+.heading::before,
+.heading::after {
+  content: "";
+  flex: 1;
+  min-width: 24px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(212 175 55 / 0.4) 45%,
+    rgb(139 127 184 / 0.35) 70%,
+    transparent
+  );
+}
+
+.heading::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(139 127 184 / 0.35) 30%,
+    rgb(212 175 55 / 0.4) 55%,
+    transparent
+  );
+}
+
+.heading span {
+  flex: none;
+  max-width: 80%;
+}
+
+/* ---------- The glass card system ---------- */
+
+.card {
+  position: relative;
+  isolation: isolate;
+  padding: var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  transition:
+    border-color 240ms var(--ease),
+    box-shadow 240ms var(--ease),
+    transform 240ms var(--ease),
+    opacity 640ms var(--ease) var(--delay, 0ms),
+    translate 640ms var(--ease) var(--delay, 0ms);
+}
+
+/* The border light, on the card under the pointer: a gold rim near the
+   cursor... */
+.lit::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(
+    300px circle at var(--mx, -999px) var(--my, -999px),
+    rgb(244 208 63 / 0.65),
+    rgb(109 91 208 / 0.35) 40%,
+    transparent 70%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* ...and a faint violet wash inside the card under it. */
+.lit::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    380px circle at var(--mx, -999px) var(--my, -999px),
+    rgb(109 91 208 / 0.12),
+    transparent 65%
+  );
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+
+/* Only the innermost lit card under the pointer lights, so an outer card
+   and the card nested in it never glow at once. */
+.lit:hover:not(:has(.lit:hover))::after,
+.lit:hover:not(:has(.lit:hover))::before {
+  opacity: 1;
+}
+
+/* Reveal: each section's blocks fade up once, in a short stagger, when it
+   scrolls into view. Only a section the script has marked unseen hides
+   them, so without JavaScript, and in the prerender, they show. */
+.section .reveal {
+  --delay: calc(min(var(--i, 0), 6) * 90ms);
+
+  transition:
+    border-color 240ms var(--ease),
+    box-shadow 240ms var(--ease),
+    transform 240ms var(--ease),
+    opacity 640ms var(--ease) var(--delay, 0ms),
+    translate 640ms var(--ease) var(--delay, 0ms);
+}
+
+.section[data-seen="false"] .reveal {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+/* The glow a highlight's target gives when the jump lands. */
+.pulse {
+  animation: pulse 1200ms var(--ease) both;
+}
+
+@keyframes pulse {
+  0% {
+    outline: 2px solid rgb(244 208 63 / 0);
+    outline-offset: 10px;
+    box-shadow: 0 0 0 0 rgb(244 208 63 / 0);
+  }
+  22% {
+    outline: 2px solid rgb(244 208 63 / 0.95);
+    outline-offset: 4px;
+    box-shadow: 0 0 44px 4px rgb(244 208 63 / 0.3);
+  }
+  60% {
+    outline: 2px solid rgb(244 208 63 / 0.7);
+    outline-offset: 4px;
+    box-shadow: 0 0 36px 2px rgb(244 208 63 / 0.2);
+  }
+  100% {
+    outline: 2px solid rgb(244 208 63 / 0);
+    outline-offset: 4px;
+    box-shadow: 0 0 0 0 rgb(244 208 63 / 0);
+  }
+}
+
+/* ---------- Frames: gold on outer cards, purple on nested ones ---------- */
+
+/* Every outer card has a gold frame and glow; every card nested in one has
+   a purple frame and glow. Only the frame and the
+   glow change color: the text inside keeps its own, so gold figures stay
+   gold against a purple frame. */
+.gold {
+  --accent: var(--gold-light);
+  --accent-2: var(--gold);
+  --glow: rgb(244 208 63 / 0.24);
+
+  border-color: transparent;
+}
+
+/* The purple button-and-outline color is --muted (#a99fc6), a pale
+   lavender lighter than --lavender, not a brighter violet, so it keeps
+   WCAG AA contrast. */
+.purple {
+  --accent: var(--muted);
+  --accent-2: var(--violet);
+  --glow: rgb(109 91 208 / 0.45);
+
+  border-color: transparent;
+}
+
+/* The gradient border; brighter and a touch thicker when the card is lit. */
+.frame {
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(
+    140deg,
+    var(--accent),
+    var(--accent-2) 45%,
+    rgb(139 127 184 / 0.25) 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.6;
+  pointer-events: none;
+  transition:
+    opacity 240ms ease,
+    padding 240ms ease;
+}
+
+/* A card is lit under the pointer or with keyboard focus inside it; an
+   outer card stays at rest while the card lit is one nested in it. */
+.gold:hover:not(:has(.purple:hover)),
+.gold:has(:focus-visible):not(:has(.purple :focus-visible)),
+.purple:hover,
+.purple:has(:focus-visible) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 22px 50px -16px var(--glow),
+    0 0 40px -10px var(--glow);
+}
+
+.gold:hover:not(:has(.purple:hover)) > .frame,
+.gold:has(:focus-visible):not(:has(.purple :focus-visible)) > .frame,
+.purple:hover > .frame,
+.purple:has(:focus-visible) > .frame {
+  opacity: 1;
+  padding: 1.5px;
+}
+
+/* The nested cards: frosted panels of a lighter glass, with a violet wash
+   from one corner. The experience groups, long blocks of text, override
+   this with a flat, darker glass below. */
+.panel {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background:
+    radial-gradient(
+      ellipse 50% 120% at 0% 100%,
+      rgb(109 91 208 / 0.14),
+      transparent 70%
+    ),
+    rgb(30 25 46 / 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    transform 240ms var(--ease),
+    box-shadow 240ms var(--ease);
+}
+
+/* ---------- Selected work: three cards, one per row ---------- */
+
+.cases {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* All three in the same gold frame, with the same gold button. */
+.case {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 0 36px;
+  padding: 28px 30px;
+  cursor: pointer;
+}
+
+/* The cards that open something rise a little when lit. */
+.case:hover,
+.case:has(.case-open:focus-visible) {
   transform: translateY(-3px);
 }
 
-.contact-info a:hover::after {
-  width: 100%;
+.case:active {
+  transform: translateY(-1px);
 }
 
-.about-card,
-.experience-item,
-.degree {
+.case:has(.case-open:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.case-main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* The result and the button, set off by a hairline. */
+.case-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding-left: 32px;
+  border-left: 1px solid rgb(139 127 184 / 0.2);
+}
+
+.case-title {
+  font-size: 1.3rem;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+
+/* Problem and Results: gold on every card, the most prominent labels. */
+.case-term {
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.case-problem > :not(.case-term) {
+  margin-top: 6px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+.case-stack {
+  margin-top: auto;
+}
+
+.case-figure {
+  margin-top: 6px;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--gold-light);
+  text-shadow: 0 0 22px rgb(244 208 63 / 0.2);
+  text-wrap: balance;
+}
+
+.case-figure[data-size="long"] {
+  font-size: 1.45rem;
+  line-height: 1.3;
+}
+
+.case-line {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+/* The case cards' gold button. */
+.case-open {
+  --btn: var(--gold-light);
+  --btn-line: var(--gold-line);
+  --btn-wash: rgb(212 175 55 / 0.08);
+  --btn-fill: linear-gradient(180deg, var(--gold-light), var(--gold));
+  --btn-ink: #1a1206;
+  --btn-glow: rgb(244 208 63 / 0.28);
+
   position: relative;
-  overflow: hidden;
-  padding: 2rem;
-  background: rgba(26, 22, 37, 0.4);
-  border: 1px solid rgba(67, 56, 202, 0.4);
-  border-radius: 16px;
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
-  transition: all 0.4s ease;
+  z-index: 3;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 1px solid var(--btn-line);
+  border-radius: 999px;
+  background: var(--btn-wash);
+  color: var(--btn);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 220ms var(--ease),
+    color 220ms var(--ease),
+    border-color 220ms var(--ease),
+    box-shadow 220ms var(--ease);
 }
 
-.about-card::before,
-.experience-item::before,
-.degree::before {
+.case-open:focus-visible {
+  outline: none;
+}
+
+.case-open svg {
+  transition: transform 240ms var(--ease);
+}
+
+.case:hover .case-open,
+.case-open:focus-visible {
+  background: var(--btn-fill);
+  border-color: var(--btn);
+  color: var(--btn-ink);
+  box-shadow: 0 0 20px 1px var(--btn-glow);
+}
+
+.case:hover .case-open svg,
+.case-open:focus-visible svg {
+  transform: translateX(4px);
+}
+
+/* ---------- The case-study dialog, its facts on a rail ---------- */
+
+.dialog {
+  width: min(780px, 100% - 32px);
+  max-height: min(88vh, 940px);
+  padding: 0;
+  border: 1px solid rgb(139 127 184 / 0.35);
+  border-radius: 20px;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.6;
+  background:
+    radial-gradient(90% 50% at 100% 0%, rgb(67 56 202 / 0.26), transparent 70%),
+    rgb(20 16 32 / 0.96);
+  box-shadow:
+    0 30px 80px rgb(0 0 0 / 0.6),
+    0 0 60px -20px rgb(244 208 63 / 0.25);
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: rgb(10 5 20 / 0.55);
+  backdrop-filter: blur(10px);
+}
+
+.dialog[open] {
+  animation: pop 280ms var(--ease);
+}
+
+.dialog[open]::backdrop {
+  animation: fade 280ms ease;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+.dialog-body {
+  --dpad: 32px;
+
+  padding: 0 var(--dpad) var(--dpad);
+}
+
+/* The title bar stays put while a long study scrolls under it. */
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 0 calc(-1 * var(--dpad)) 24px;
+  padding: 24px var(--dpad) 16px;
+  border-bottom: 1px solid var(--line);
+  background: rgb(22 18 38 / 0.92);
+  backdrop-filter: blur(12px);
+}
+
+.dialog-title {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgb(139 127 184 / 0.35);
+  border-radius: 50%;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    transform 180ms var(--ease);
+}
+
+.close:hover {
+  background: rgb(139 127 184 / 0.18);
+  border-color: var(--gold-light);
+}
+
+.close:active {
+  transform: scale(0.94);
+}
+
+.close:focus-visible {
+  border-radius: 50%;
+}
+
+.facts {
+  position: relative;
+  display: grid;
+  gap: 22px;
+}
+
+.fact {
+  position: relative;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  column-gap: 18px;
+}
+
+/* The rail that joins the steps of the story. */
+.facts::before {
   content: "";
   position: absolute;
-  top: 0;
+  left: 5px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    var(--lavender),
+    var(--violet) 60%,
+    var(--gold)
+  );
+  opacity: 0.6;
+}
+
+.fact dt {
+  position: relative;
+  padding: 1px 0 0 26px;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.fact-dot {
+  position: absolute;
   left: 0;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg, var(--gold), var(--royal-purple));
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
 }
 
-.about-card:hover,
-.experience-item:hover,
-.degree:hover {
-  background: rgba(26, 22, 37, 0.8);
-  border-color: var(--gold);
-  box-shadow: 0 10px 40px rgba(212, 175, 55, 0.2);
-  transform: translateY(-5px);
+.fact.is-problem dt {
+  color: #c9c0e6;
 }
 
-.about-card p {
-  margin-bottom: 1.5rem;
-  color: var(--text-muted);
-  font-size: 1.1rem;
-  line-height: 1.8;
+.fact.is-problem .fact-dot {
+  background: var(--bg);
+  border: 2px solid var(--lavender);
 }
 
-.about-values {
+.fact.is-action dt {
+  color: #c3b8ff;
+}
+
+.fact.is-action .fact-dot {
+  background: var(--violet);
+  box-shadow: 0 0 0 3px rgb(109 91 208 / 0.25);
+}
+
+.fact.is-result dt {
+  color: var(--gold-light);
+}
+
+.fact.is-result .fact-dot {
+  background: var(--gold);
+  box-shadow: 0 0 8px 2px rgb(212 175 55 / 0.45);
+}
+
+.fact dd {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.fact dd ul {
+  display: grid;
+  gap: 5px;
+  padding-left: 1.1em;
+  list-style: disc;
+}
+
+.fact dd li::marker {
+  color: var(--lavender);
+}
+
+/* Results: the same size as the rest, set apart by a gold hairline. The
+   hairline sits out in the column gap (margin and padding cancel), so the
+   list's text and bullets keep exactly the x of the other facts' lists. */
+.fact.is-result dd {
+  --rule-gap: 14px;
+
+  margin-left: calc(-1 * (var(--rule-gap) + 2px));
+  padding-left: var(--rule-gap);
+  border-left: 2px solid rgb(212 175 55 / 0.45);
+  color: var(--text);
+}
+
+.fact.is-result dd li::marker {
+  color: var(--ember);
+}
+
+.note {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.dialog-stack {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.dialog-stack h4 {
+  margin-bottom: 10px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A closed dialog shows only where no script can open it: without
+   JavaScript, through the <noscript> stylesheet in index.html, and in
+   print. There its study sits under its card as a plain panel, without the
+   title bar and the stack, which repeat the card's, or the close button. */
+.dialog:not([open]) {
+  position: static;
+  width: auto;
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+  border-color: var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: none;
+}
+
+.dialog:not([open]) .dialog-body {
+  padding: var(--dpad);
+}
+
+.dialog:not([open]) .dialog-head,
+.dialog:not([open]) .dialog-stack {
+  display: none;
+}
+
+.chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 1.5rem;
-  padding: 1.5rem 0 0 0;
-  list-style: none;
-  border-top: 1px solid rgba(67, 56, 202, 0.4);
+  gap: 6px;
 }
 
-.about-values li {
-  padding: 0.6rem 1.2rem;
-  color: var(--text-light);
-  font-size: 0.9rem;
-  background: rgba(67, 56, 202, 0.2);
-  border: 1px solid rgba(139, 127, 184, 0.4);
-  border-radius: 20px;
-  cursor: default;
-  transition: all 0.4s ease;
+.chips li {
+  position: relative;
+  z-index: 3;
+  padding: 3px 11px;
+  border: 1px solid rgb(139 127 184 / 0.3);
+  border-radius: 999px;
+  background: rgb(67 56 202 / 0.14);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #ded7f0;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
 }
 
-.about-values li:hover {
-  background: rgba(67, 56, 202, 0.4);
-  border-color: var(--gold);
-  transform: translateY(-2px);
+/* A gold outline under the pointer. */
+.chips li:hover {
+  border-color: rgb(244 208 63 / 0.75);
+  box-shadow: 0 0 14px -4px rgb(244 208 63 / 0.4);
+  color: #fff6d6;
 }
 
-.experience-item {
-  margin-bottom: 3rem;
-  padding-left: 2.5rem;
+/* ---------- Outer cards: Experience, How I work ---------- */
+
+.outer {
+  max-width: var(--outer-max);
+  margin-inline: auto;
+  padding: 32px var(--pad) var(--pad);
 }
 
-.experience-header {
-  margin-bottom: 1.5rem;
-  padding: 0.2rem 0 1.4rem 0;
+/* ---------- Experience ---------- */
+
+/* Symmetric and centered: the company, the positions as a vertical stack,
+   then the product's scale as a row of stat chips. */
+.role-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  border-bottom: 1px solid rgba(67, 56, 202, 0.4);
-}
-
-.job-title {
-  margin-bottom: 0.5rem;
-  color: var(--light-gold);
-  font-size: 1.8rem;
-  font-weight: 600;
 }
 
 .company {
-  margin-bottom: 0.2rem;
-  color: var(--soft-purple);
-  font-size: 1.1rem;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--gold-light);
+  text-shadow: 0 0 24px rgb(244 208 63 / 0.18);
+  text-wrap: balance;
+}
+
+/* The positions, most recent first: the current title white and semibold
+   over its period, then the earlier title muted and a step smaller. */
+.positions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* A short rail from the earlier title up to the current one, lavender
+   fading into gold, so the two read as one career line. */
+.positions li + li::before {
+  content: "";
+  display: block;
+  width: 2px;
+  height: 22px;
+  margin: 0 auto 8px;
+  border-radius: 2px;
+  background: linear-gradient(
+    180deg,
+    rgb(244 208 63 / 0.9),
+    rgb(169 159 198 / 0.7)
+  );
+}
+
+.positions li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.position {
+  font-size: 1rem;
   font-weight: 500;
+  line-height: 1.4;
+  color: var(--muted);
 }
 
-.duration {
-  color: var(--cosmic-purple);
-  font-size: 0.9rem;
-  font-style: italic;
+.period {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.achievements {
-  padding-left: 0;
-  list-style: none;
+.positions .is-current .position {
+  font-size: 1.12rem;
+  font-weight: 600;
+  color: var(--text);
 }
 
-.achievements li {
-  position: relative;
-  padding: 0.8rem 0 0.8rem 2rem;
-  color: var(--text-muted);
+.positions .is-current .period {
+  font-size: 0.78rem;
+}
+
+.context {
+  margin-top: 24px;
+  max-width: 60ch;
+  font-size: 0.98rem;
   line-height: 1.6;
+  color: var(--muted);
+  text-wrap: balance;
 }
 
-.achievements li::before {
-  content: "▹";
+/* The product's scale: the figures alone, as chips in the stack chips'
+   purple at rest, turning gold only on hover. */
+.scale-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.scale-chips li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 16px;
+  border: 1px solid rgb(139 127 184 / 0.3);
+  border-radius: 999px;
+  background: rgb(67 56 202 / 0.14);
+  line-height: 1.3;
+  white-space: nowrap;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    color 180ms ease;
+}
+
+.scale-chips li:hover {
+  border-color: rgb(244 208 63 / 0.75);
+  box-shadow: 0 0 14px -4px rgb(244 208 63 / 0.4);
+}
+
+.scale-figure {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ember);
+  font-variant-numeric: tabular-nums;
+}
+
+.scale-label {
+  font-size: 0.88rem;
+  color: var(--soft);
+  transition: color 180ms ease;
+}
+
+.scale-chips li:hover .scale-label {
+  color: #fff6d6;
+}
+
+.groups {
+  display: grid;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.group {
+  padding: 20px 22px;
+  background: rgb(14 10 24 / 0.55);
+}
+
+.group h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.group h4::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 6px 1px rgb(212 175 55 / 0.45);
+}
+
+.group-items {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.group-items li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.group-items li::before {
+  content: "";
   position: absolute;
-  top: 0.95rem;
-  left: 0;
-  color: var(--gold);
+  left: 1px;
+  top: 0.68em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--violet);
+}
+
+/* The group's tools: the case cards' stack chips, set off by a hairline. */
+.group-stack {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgb(139 127 184 / 0.14);
+}
+
+/* ---------- How I work: the paragraph over the pulsar panel ---------- */
+
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  padding: 34px 34px 30px;
+}
+
+.prose {
+  padding-inline: 6px;
+  font-size: 1.1rem;
+  line-height: 1.75;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+/* The project's name where the paragraph mentions it, tying it to the panel
+   under it. */
+.name-ref {
+  font-weight: 650;
+  color: var(--gold-light);
+}
+
+.how-examples {
+  display: grid;
+  gap: 12px;
+}
+
+/* The project as a purple panel, top to bottom at every width: the label,
+   the name, the description, then the button centered under them. */
+.project {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 26px;
+  cursor: pointer;
+}
+
+.project:hover,
+.project:has(.project-link:focus-visible) {
+  transform: translateY(-2px);
+}
+
+.project:active {
+  transform: translateY(0);
+}
+
+.project:has(.project-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.project-text {
+  align-self: stretch;
+  min-width: 0;
+}
+
+.project-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.project-name {
+  margin-top: 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.project-desc {
+  margin-top: 6px;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+/* The case cards' button, in gold, centered under the text. */
+.project-link {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  justify-content: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  background: rgb(212 175 55 / 0.08);
+  color: var(--gold-light);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 220ms var(--ease),
+    color 220ms var(--ease),
+    border-color 220ms var(--ease),
+    box-shadow 220ms var(--ease);
+}
+
+.project-link span {
+  overflow-wrap: normal;
+}
+
+.project-link svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  transition: transform 240ms var(--ease);
+}
+
+.project-link:focus-visible {
+  outline: none;
+}
+
+.project:hover .project-link,
+.project-link:focus-visible {
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  border-color: var(--gold-light);
+  color: #1a1206;
+  box-shadow: 0 0 20px 1px rgb(244 208 63 / 0.28);
+}
+
+.project:hover .project-link svg:last-child,
+.project-link:focus-visible svg:last-child {
+  transform: translateX(4px);
+}
+
+/* ---------- Education: the school cards, stacked ---------- */
+
+.schools {
+  display: grid;
+  gap: var(--gap);
+  max-width: var(--outer-max);
+  margin-inline: auto;
+}
+
+.school-card {
+  padding: 26px 26px 24px;
+}
+
+/* The school, gold, as the card's heading. */
+.school {
   font-size: 1.2rem;
-  line-height: 1;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--gold-light);
+  text-wrap: balance;
+}
+
+.entries {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+/* A panel: the degree and its note on the left, the period on the right. */
+.entry {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 28px;
+  padding: 16px 20px;
+}
+
+.entry-text {
+  min-width: 0;
 }
 
 .degree {
-  margin-bottom: 1.5rem;
-  padding: 1.5rem 1.5rem 1.5rem 2rem;
-  background: rgba(67, 56, 202, 0.02);
-  border-radius: 12px;
-}
-
-.degree:last-child {
-  margin-bottom: 0;
-}
-
-.degree:hover {
-  background: rgba(67, 56, 202, 0.2);
-}
-
-.school {
-  margin-bottom: 0.4rem;
-  color: var(--gold);
-  font-size: 1.2rem;
+  font-size: 1rem;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
+  color: var(--text);
+  text-wrap: pretty;
 }
 
-.department {
-  margin-bottom: 0.6rem;
-  color: var(--text-light);
-  font-size: 0.9rem;
-  font-weight: 400;
-  line-height: 1.4;
+.lab {
+  margin-top: 2px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
-.program {
-  position: relative;
-  margin-top: -0.3rem;
-  margin-bottom: 0.6rem;
-  padding-left: 1rem;
-  color: var(--soft-purple);
-  font-size: 0.8rem;
-  font-weight: 500;
-  font-style: italic;
+.entry > .period {
+  flex: none;
+  font-size: 0.86rem;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
-.program::before {
-  content: "▸";
-  position: absolute;
-  left: 0;
-  color: var(--cosmic-purple);
-  font-style: normal;
+/* ---------- Contact: the heading and the address ---------- */
+
+/* Modest room under the address; the scroll-spy's sliding line (see
+   scroll.ts) lets this last section become current without padding. */
+.contact {
+  padding-bottom: 96px;
 }
 
-.year {
-  padding-top: 0.3rem;
-  color: var(--soft-purple);
-  font-size: 0.8rem;
-  font-weight: 500;
-  border-top: 1px solid rgba(67, 56, 202, 0.4);
-}
-
-.contact-section {
-  padding-bottom: 0;
-}
-
-.contact-section address {
+.contact p {
   text-align: center;
 }
 
-.contact-link {
-  position: relative;
+.mailto {
   display: inline-block;
-  overflow: hidden;
-  padding: 1rem 2.5rem;
-  color: var(--gold);
-  font-size: 0.9rem;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-decoration: none;
-  background: rgba(212, 175, 55, 0.05);
-  border: 2px solid var(--gold);
+  padding: 4px 8px;
   border-radius: 8px;
-  transition: all 0.4s ease;
+  font-size: 1.2rem;
+  font-weight: 550;
+  color: var(--gold-light);
+  text-decoration: underline;
+  text-decoration-color: rgb(244 208 63 / 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  overflow-wrap: anywhere;
+  transition:
+    color 200ms var(--ease),
+    text-decoration-color 200ms var(--ease);
 }
 
-.contact-link:hover {
-  color: var(--light-gold);
-  background: rgba(212, 175, 55, 0.15);
-  border-color: var(--light-gold);
-  box-shadow: 0 8px 30px rgba(212, 175, 55, 0.3);
-  transform: translateY(-3px);
+.mailto:hover {
+  color: #fbeeb8;
+  text-decoration-color: currentColor;
 }
 
-/* Content is visible by default. On screen, where motion is welcome and the
-   browser supports scroll-driven animations, each block fades and slides up
-   over the first 150px of scrolling after its top edge enters the viewport:
-   a fixed length, as the whole entry range of a block taller than the
-   viewport would keep it faded until its top reached the top of the screen.
-   A block shorter than 150px finishes once it has fully entered instead, as
-   one at the very bottom of the page could never scroll 150px further.
-   Print is left out, or every block below the fold would print blank.
-   `translate`, not `transform`, so the hover lift is untouched. */
-@media screen and (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    section,
-    .experience-item,
-    .degree {
-      animation: reveal ease-out both;
-      animation-timeline: view(); /* after the shorthand, which resets it */
-      animation-range: entry 0% entry min(150px, 100%);
-    }
+.footer {
+  padding: 22px 24px 32px;
+  border-top: 1px solid rgb(139 127 184 / 0.12);
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 960px) {
+  .case {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
-}
 
-@keyframes reveal {
-  from {
-    opacity: 0;
-    translate: 0 30px;
+  .case-side {
+    padding: 18px 0 0;
+    border-left: 0;
+    border-top: 1px solid rgb(139 127 184 / 0.2);
   }
-}
 
-@keyframes glow {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.3));
-  }
-  50% {
-    filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.5));
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 768px) {
-  #root > header {
-    padding: 3rem 0 2.5rem;
+/* ---------- Phone ---------- */
+
+@media (max-width: 640px) {
+  :root {
+    --pad: 20px;
+    --gap: 16px;
+    --section-gap: 88px;
+    --nav-top: 10px;
   }
 
-  section {
-    margin-bottom: 3.5rem;
+  .hero {
+    padding: 48px 16px 24px;
   }
 
-  section:last-of-type {
-    margin-bottom: 0;
+  .hero-links {
+    gap: 8px;
   }
 
-  h2 {
-    font-size: 1.6rem;
-    margin-bottom: 2rem;
+  .hero-links .pill {
+    gap: 7px;
+    padding: 7px 14px;
+    font-size: 0.88rem;
   }
 
-  .container {
-    padding-left: max(1.5rem, env(safe-area-inset-left));
-    padding-right: max(1.5rem, env(safe-area-inset-right));
+  .stats {
+    gap: 10px;
   }
 
-  .name {
-    font-size: 2.5rem;
+  .stats .stat {
+    padding: 22px 12px 15px;
   }
 
-  .title {
-    font-size: 1rem;
-    letter-spacing: 2px;
+  .stat-label {
+    font-size: 0.84rem;
   }
 
-  .contact-info {
-    gap: 1.5rem;
+  .stat-more {
+    top: 6px;
+    right: 6px;
+    width: 18px;
+    height: 18px;
   }
 
-  .about-card,
-  .experience-item,
-  .degree {
-    padding: 1.5rem;
+  .stat-more svg {
+    width: 10px;
+    height: 10px;
   }
 
-  .about-card p {
-    font-size: 1rem;
+  .summary {
+    font-size: 1.04rem;
   }
 
-  .experience-item {
-    padding-left: 2rem;
+  .main {
+    padding: 72px 18px 0;
   }
 
-  .job-title {
+  .heading {
+    gap: 14px;
+    margin-bottom: 28px;
     font-size: 1.5rem;
   }
 
-  .achievements li {
-    padding: 0.6rem 0 0.6rem 1.5rem;
-  }
-}
-
-@media (max-width: 480px) {
-  #root > header {
-    padding: 2rem 0 2rem;
-  }
-
-  main {
-    padding: 2rem 0;
+  /* The ends of the scrolling pill fade, so the cut items read as more. */
+  .nav ul {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 18px,
+      #000 calc(100% - 18px),
+      transparent
+    );
   }
 
-  section {
-    margin-bottom: 3rem;
+  .case {
+    padding: 22px 20px;
   }
 
-  section:last-of-type {
-    margin-bottom: 0;
+  .case-title {
+    font-size: 1.15rem;
   }
 
-  h2 {
-    font-size: 1.4rem;
-    margin-bottom: 1.5rem;
+  .case-figure {
+    font-size: 1.45rem;
   }
 
-  footer {
-    padding: 1.25rem 1rem;
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  .case-open {
+    align-self: stretch;
+    justify-content: center;
   }
 
-  .container {
-    padding-left: max(1rem, env(safe-area-inset-left));
-    padding-right: max(1rem, env(safe-area-inset-right));
+  .outer {
+    padding: 26px 14px 14px;
   }
 
-  .name {
-    font-size: 2rem;
-    letter-spacing: 1px;
-  }
-
-  .title {
-    font-size: 0.9rem;
-    letter-spacing: 1.5px;
-    margin-bottom: 1.5rem;
-  }
-
-  .contact-info {
-    gap: 1.2rem;
-  }
-
-  .contact-info a svg {
-    width: 20px;
-    height: 20px;
-  }
-
-  .about-card,
-  .experience-item,
-  .degree {
-    padding: 1.25rem;
-    border-radius: 12px;
-  }
-
-  .experience-item {
-    padding-left: 1.5rem;
-    margin-bottom: 2rem;
-  }
-
-  .about-card p {
-    font-size: 0.95rem;
-    line-height: 1.7;
-    margin-bottom: 1rem;
-  }
-
-  .about-values {
-    gap: 0.75rem;
-  }
-
-  .about-values li {
-    padding: 0.5rem 1rem;
-    font-size: 0.85rem;
-  }
-
-  .experience-item::before {
-    width: 3px;
-  }
-
-  .job-title {
-    font-size: 1.3rem;
+  .group {
+    padding: 16px 14px;
   }
 
   .company {
-    font-size: 1rem;
-  }
-
-  .achievements li {
-    padding: 0.5rem 0 0.5rem 1.25rem;
-    font-size: 0.95rem;
-  }
-
-  .achievements li::before {
-    font-size: 1rem;
-    top: 0.65rem;
-  }
-
-  .degree {
-    padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+    font-size: 1.4rem;
   }
 
   .school {
-    font-size: 1.1rem;
+    font-size: 1.12rem;
   }
 
-  .contact-link {
-    padding: 0.85rem 2rem;
-    font-size: 0.85rem;
+  .school-card {
+    padding: 22px 14px 14px;
+  }
+
+  /* The period goes under the degree, still in its panel. */
+  .entry {
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+  }
+
+  /* Two by two, each figure over its words, so the row stays even. */
+  .scale-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    max-width: 340px;
+    margin-inline: auto;
+  }
+
+  .scale-chips li {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    padding: 9px 10px;
+    border-radius: 14px;
+    white-space: normal;
+  }
+
+  .scale-chips li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .scale-label {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .how {
+    gap: 22px;
+    padding: 26px 14px 14px;
+  }
+
+  .prose {
+    font-size: 1rem;
+  }
+
+  .project {
+    padding: 20px 16px 16px;
+  }
+
+  .project-name {
+    font-size: 1.25rem;
+  }
+
+  /* Small enough that the address fits on one line at 390. */
+  .project-link {
+    justify-content: center;
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: 0.84rem;
+  }
+
+  .dialog-body {
+    --dpad: 20px;
+  }
+
+  .dialog-title {
+    font-size: 1.15rem;
+  }
+
+  .fact {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .fact dd {
+    padding-left: 26px;
+  }
+
+  /* The hairline between the rail and the list; the text and bullets stay
+     at the 26px indent of the other facts. */
+  .fact.is-result dd {
+    --rule-gap: 10px;
+
+    margin-left: 14px;
+    padding-left: var(--rule-gap);
+  }
+
+  .mailto {
+    font-size: 1.05rem;
   }
 }
 
-a:focus-visible,
-button:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
+/* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    animation: none !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
   }
 
-  .name {
-    animation: none;
-    filter: drop-shadow(0 0 15px rgba(212, 175, 55, 0.4));
+  .section[data-seen="false"] .reveal {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .pill:hover,
+  .stat:hover,
+  .stat:focus-visible,
+  .stat:active,
+  .case:hover,
+  .case:active,
+  .case:has(.case-open:focus-visible),
+  .project:hover,
+  .project:active,
+  .project:has(.project-link:focus-visible),
+  .close:active {
+    transform: none;
+  }
+
+  .stat-more,
+  .stat:hover .stat-more svg,
+  .case:hover .case-open svg,
+  .case-open:focus-visible svg,
+  .project:hover .project-link svg:last-child,
+  .project-link:focus-visible svg:last-child {
+    transform: none;
+  }
+
+  .cue-dot {
+    opacity: 1;
   }
 }
 
-@media (prefers-contrast: high) {
-  :root {
-    --text-muted: #e0daf5;
-    --cosmic-purple: #b8aed8;
-  }
+/* ---------- Forced colors ---------- */
 
-  a {
-    text-decoration: underline;
-  }
-
-  .about-card,
-  .experience-item,
-  .degree {
-    border-width: 2px;
-  }
-}
-
-@media print {
-  body::before {
+@media (forced-colors: active) {
+  .starfield,
+  .frame,
+  .lit::before,
+  .lit::after {
     display: none;
   }
 
-  body {
-    background: white;
-    color: black;
+  /* The name's gold is a background clipped to the text, which forced
+     colors would drop, leaving it invisible. */
+  .name {
+    background: none;
+    color: CanvasText;
+    filter: none;
   }
 
-  h2 {
-    color: #333;
+  .card,
+  .panel,
+  .chips li,
+  .scale-chips li {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ---------- Print: black on white, with link targets shown ---------- */
+
+@media print {
+  @page {
+    margin: 14mm 16mm;
+  }
+
+  :root {
+    --text: #111;
+    --soft: #222;
+    --muted: #444;
+    --gold: #111;
+    --gold-light: #111;
+    --ember: #111;
+    --violet: #444;
+    --lavender: #444;
+    --line: #bbb;
+  }
+
+  html {
+    color-scheme: light;
+    background: #fff;
+  }
+
+  body {
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+
+  /* Only the copy prints: no starfield, glow, frame, nav or controls. Each
+     case study prints in full under its card, as its closed dialog. */
+  .starfield,
+  .nav,
+  .cue,
+  .frame,
+  .stat-more,
+  .case-open,
+  .lit::before,
+  .lit::after {
+    display: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    text-shadow: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  /* A section not yet scrolled to would otherwise print blank. */
+  .section[data-seen="false"] .reveal {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* A count in progress, or held at zero, prints the final figure. */
+  .count-ghost {
+    visibility: visible;
+  }
+
+  .count-live {
+    visibility: hidden;
+  }
+
+  .hero {
+    min-height: 0;
+    padding: 0 0 12pt;
+    background: none;
   }
 
   .name {
+    font-size: 24pt;
     background: none;
-    -webkit-text-fill-color: #333;
-    color: #333;
+    color: var(--text);
+    filter: none;
   }
 
-  .about-card,
-  .experience-item,
-  .degree {
-    border: 1px solid #ccc;
-    box-shadow: none;
+  .card,
+  .panel,
+  .pill,
+  .chips li,
+  .scale-chips li {
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--text);
+  }
+
+  .dialog:not([open]) {
+    display: block;
+    border: 1px solid var(--line);
+    background: none;
+  }
+
+  .fact.is-problem dt,
+  .fact.is-action dt {
+    color: var(--text);
+  }
+
+  code {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+
+  /* Links print their address after them, except where the visible text
+     already is the address: .shows-address, and mailto links. */
+  a[href^="http"]:not(.shows-address)::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    color: var(--muted);
+    word-break: break-all;
+  }
+
+  .main {
+    padding-top: 12pt;
+  }
+
+  .section + .section {
+    margin-top: 18pt;
+  }
+
+  .heading {
+    margin-bottom: 10pt;
+    font-size: 15pt;
+  }
+
+  .case,
+  .fact,
+  .entry,
+  .school-card {
     break-inside: avoid;
   }
 
-  .contact-info a,
-  .contact-link {
-    color: black;
+  .contact {
+    padding-bottom: 0;
+  }
+
+  .footer {
+    border: none;
   }
 }
